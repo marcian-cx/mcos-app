@@ -1,0 +1,52 @@
+# mcos
+
+A small app for one person. It does three things:
+
+1. **Tasks.** Catch anything in two seconds, then sort it: inbox, next, waiting, someday. A weekly review makes each old item earn its place again.
+2. **Habits.** A short list, ticked once a day, with a run that survives a single miss.
+3. **Notes.** One free-form note, always there.
+
+Your data is Markdown in your own private GitHub repo. There is no other server and no account with anyone else. The app works offline and syncs when you tap sync.
+
+This repo is the app with no data in it. It is updated from the author's private copy, so please open an issue rather than a pull request.
+
+## Set up your own copy
+
+You need a GitHub account and a free Vercel account.
+
+1. **Make your repo.** Press **Use this template**, then **Create a new repository**, and set it to **Private**. Your tasks will live here.
+2. **Import it in Vercel.** Set the root directory to `app`. Deploy once to get your address, such as `https://my-mcos.vercel.app`. Sign-in won't work yet.
+3. **Make the sign-in.** On GitHub: Settings, Developer settings, GitHub Apps, New GitHub App.
+   - Homepage URL: your address.
+   - Callback URL: your address.
+   - Webhook: off.
+   - Repository permissions: Contents, read and write.
+   - Create it, copy the **Client ID**, and generate a **client secret**.
+   - Then choose **Install App**, and install it on your private repo only.
+4. **Connect them.** In `app/src/config.ts`, put your GitHub name, your repo's name and the client ID. In Vercel, add an environment variable `GITHUB_CLIENT_SECRET` with the secret. Never put the secret in the repo.
+5. **Deploy again**, open your address on your phone, and add it to the home screen.
+
+Your `data/` files appear the first time you sync. `data/README.md` explains their format, and you can edit them by hand.
+
+## Getting updates
+
+```sh
+git remote add upstream https://github.com/marcian-cx/mcos-app.git
+git fetch upstream
+git merge upstream/main --allow-unrelated-histories   # the flag is needed the first time only
+```
+
+Keep your own version of `app/src/config.ts` if it conflicts. Updates never touch your data.
+
+## Development
+
+```sh
+cd app
+npm install
+npm run dev     # http://localhost:5173/?local shows ../data without signing in
+npm test
+```
+
+## License
+
+MIT: take it and make it yours. The typeface, DM Mono, has its own license, the SIL Open Font License, kept beside the font files.

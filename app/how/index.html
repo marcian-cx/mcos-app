@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How mcos works</title>
+<meta name="claude:search" content="An animated tutorial for mcos, a capture, to-do and habits app. It plays a two-minute walkthrough on a drawn phone: write thoughts down, sort the inbox into next, waiting and someday, do and tick tasks, track habits, run the weekly review, and sync. Play, pause, and jump between chapters. Monospace, black on white, one ink.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="/src/styles/tokens.css">
+<link rel="stylesheet" href="/src/styles/bundle.css">
+<link rel="stylesheet" href="/src/styles/app.css">
+<link rel="icon" href="/icon.svg">
+<script>
+// Paper or Ink, following the system, as in the app. Seeing this page counts as
+// having seen the tutorial, so the app stops offering it.
+const dark = matchMedia('(prefers-color-scheme: dark)')
+const theme = () => { document.documentElement.dataset.theme = dark.matches ? 'dark' : 'light' }
+theme(); dark.addEventListener('change', theme)
+try { localStorage.setItem('mcos.how', 'seen') } catch {}
+</script>
+<style>
+/* Player around the app's own styles. The phone's insides use tokens.css, bundle.css and app.css unchanged. */
+body{overflow:hidden}
+.stage{height:100dvh;max-width:1120px;margin:0 auto;padding:40px 48px 24px;display:grid;gap:0 64px;grid-template:"copy phone" 1fr "map phone" auto "ctl ctl" auto / minmax(0,1fr) minmax(0,400px)}
+.copy{grid-area:copy;align-self:center;padding-bottom:32px}
+.howtop{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.howtop .tap{margin:-12px 0 -12px auto}
+.count{display:flex;align-items:baseline;gap:12px;margin:6px 0 28px}
+.count .big{margin-left:-4px;min-width:.6em}
+.cap{margin:0;font-size:20px;line-height:30px;font-weight:300;min-height:120px;max-width:27em;text-wrap:pretty}
+.map{grid-area:map;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:6px;margin-bottom:20px;background:var(--sel);border-radius:var(--radius-card)}
+.cell{padding:8px 8px 10px;border-radius:var(--radius-inner);font-size:13px;line-height:18px;min-height:92px}
+.cell.hot{background:var(--bg);box-shadow:inset 0 0 0 1px var(--ink)}
+.cell small{display:block;font-size:12px;color:var(--g1)}
+.dots{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;min-height:8px}
+.dots b{width:8px;height:8px;border-radius:50%;background:var(--ink)}
+.dots b:not(.mine){background:var(--g2);opacity:.45}
+.slot{grid-area:phone;position:relative;min-height:0;margin-bottom:20px}
+.phone{position:absolute;left:50%;top:50%;width:360px;height:760px;background:var(--bg);border-radius:32px;box-shadow:0 0 0 1.5px var(--ink);overflow:hidden;transform-origin:0 0}
+.screen{height:100%}
+.phone .scroll{overflow:hidden}
+.phone .head{padding-top:52px}
+.phone .foot{position:relative}
+.draft{flex:1;min-width:0;min-height:84px;font-size:20px;font-weight:300;line-height:28px;overflow-wrap:anywhere}
+.draft.ph{color:var(--g1)}
+.edit.fake{white-space:normal}
+.line2{height:44px;line-height:44px;border-bottom:1px solid var(--ink)}
+.kb{flex:none;background:var(--sel);padding:10px 6px 22px;display:grid;gap:8px}
+.kb div{display:flex;justify-content:center;gap:5px}
+.kb i{font-style:normal;flex:0 1 30px;height:38px;border-radius:var(--radius-inner);background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:15px}
+.kb i.sp{flex:0 0 190px}
+.kb i.hit{background:var(--ink);color:var(--bg)}
+.finger{position:absolute;left:-18px;top:-18px;width:36px;height:36px;border-radius:50%;border:1.5px solid var(--ink);opacity:0;transition:transform .5s cubic-bezier(.4,0,.2,1),opacity .25s;pointer-events:none}
+.finger::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--ink);opacity:.16;transition:transform .14s,opacity .14s}
+.finger.down::before{transform:scale(.7);opacity:.6}
+.thought{position:absolute;max-width:260px;font-weight:300;animation:drift 5s ease-in-out infinite alternate}
+@keyframes drift{to{translate:6px -10px}}
+.rhythm{padding:0 var(--space-3);display:flex;flex-direction:column;gap:var(--space-3);margin:auto 0;width:100%}
+.rhythm .card{padding:16px}
+.rhythm .entry{margin:4px 0 0}
+.ctl{grid-area:ctl;display:flex;align-items:flex-start;gap:20px}
+.ctl .pb{flex:none;width:96px;padding:0}
+.chaps{flex:1;display:flex;gap:4px}
+.chaps button{flex:1 1 0;min-width:0;min-height:44px;text-align:left;font-size:13px;line-height:20px;color:var(--ink);padding-top:12px}
+.chaps span{display:block;height:4px;border-radius:99px;background:var(--g3);overflow:hidden;margin-bottom:6px}
+.chaps span u{display:block;height:100%;width:0;background:var(--ink);border-radius:99px}
+.chaps [aria-current] em{font-weight:500}
+.chaps em{font-style:normal}
+@media (max-width:860px){
+  .stage{padding:20px 16px 12px;gap:0;grid-template:"copy" auto "phone" 1fr "map" auto "ctl" auto / minmax(0,1fr)}
+  .copy{padding:0 4px 12px;align-self:start}
+  .count{margin:0 0 6px;gap:10px}
+  .count .big{font-size:40px;margin-left:-2px}
+  .chapname{display:none}
+  .cap{font-size:16px;line-height:23px;min-height:69px;font-weight:400}
+  .slot{margin-bottom:12px}
+  .phone{height:640px}
+  .map{margin-bottom:4px;padding:4px;gap:2px}
+  .cell{padding:4px 4px 8px;min-height:48px;font-size:12px;line-height:16px}
+  .cell small{display:none}
+  .dots{gap:3px;margin-top:4px}.dots b{width:6px;height:6px}
+  .ctl{gap:12px}.ctl .pb{width:80px}
+  .chaps button{padding-top:20px}
+  .chaps em{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="stage">
+  <section class="copy">
+    <div class="howtop"><h1 class="m chapname" id="chapname">how mcos works</h1><a class="tap" href="/"><span class="box">close</span></a></div>
+    <div class="count"><span class="big" id="n">0</span><span class="m">in your head</span></div>
+    <p class="cap" id="cap" aria-live="polite"></p>
+  </section>
+  <section class="map" id="map" aria-label="Where each thought is"></section>
+  <section class="slot" id="slot" aria-label="The app"><div class="phone" id="phone"><div class="screen" id="screen"></div><div class="finger" id="finger" aria-hidden="true"></div></div></section>
+  <section class="ctl"><button class="pb" id="play">pause</button><div class="chaps" id="chaps"></div></section>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id)
+const calm = matchMedia('(prefers-reduced-motion:reduce)')
+
+/* ---------- the app, drawn from state ---------- */
+const PATHS = {
+  capture: 'M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z',
+  inbox: 'M22 12h-6l-2 3h-4l-2-3H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z',
+  lists: 'M3 17l2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8',
+  habits: 'M8 2v4M16 2v4M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 10h18M9 16l2 2 4-4',
+  notes: 'M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM15 3v5a1 1 0 0 0 1 1h5',
+  sync: 'M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5',
+  up: 'M5 12l7-7 7 7M12 19V5',
+}
+const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[n]}"/></svg>`
+const PROJECTS = ['house', 'work', 'writing']
+const CAPTION = { next: 'to do', waiting: 'waiting', someday: 'maybe' }
+// The five thoughts the film follows, and where they float in the opening.
+const IDEAS = [
+  ['roof', 'Call two roofers for gutter quotes', 30, 110],
+  ['sign', 'Sign-off on the design review', 70, 235],
+  ['chis', 'Learn to sharpen chisels', 26, 345],
+  ['sam', 'Text Sam the address', 120, 440],
+  ['pod', 'Look up that podcast', 40, 530],
+]
+const text = id => IDEAS.find(i => i[0] === id)[1]
+
+let S
+const fresh = () => ({
+  route: 'mind', list: 'next', day: 0, shown: 0, head: [], done: [], hot: '',
+  tasks: [
+    { id: 'porch', text: 'Replace the porch light', list: 'next', project: 'house', moved: -4, touched: -4 },
+    { id: 'shed', text: 'Clear the shed shelf', list: 'next', project: 'house', moved: -45, touched: -45 },
+    { id: 'pr', text: 'Review the onboarding PR', list: 'next', project: 'work', moved: -2, touched: -2 },
+    { id: 'paint', text: 'Paint samples from the shop', list: 'waiting', project: 'house', moved: -9, touched: -9 },
+    { id: 'bench', text: 'Build a cedar bench', list: 'someday', project: 'house', moved: -35, touched: -35 },
+  ],
+  habits: [
+    { id: 'walk', name: 'Evening walk', cue: 'after supper', run: 22, missed: true, log: 'kkkkkkkkkkkkkkkkkkkm' },
+    { id: 'pray', name: 'Morning prayer', cue: 'before coffee', run: 40, on: true, log: 'kkkkkkkkkkkkkkkkkkkk' },
+    { id: 'poem', name: 'A poem', cue: 'at the desk', run: 11, log: 'kkkkkkkmmkkkkkkkkkkk' },
+    { id: 'train', name: 'Training', cue: 'before lunch', run: 12, log: 'kkkkkmmkkkkkmkkkkkkk' },
+  ],
+  draft: '', key: '', kb: false, added: null, toast: '', open: null, proj: null, changes: 0, busy: false,
+  rev: { step: 1, i: 0, queue: [], next: '' },
+})
+const inList = l => S.tasks.filter(t => t.list === l).sort((a, b) => a.moved - b.moved)
+const plural = n => `${n} ${n === 1 ? 'day' : 'days'}`
+const stale = t => (t.list === 'next' || t.list === 'someday') && S.day - t.touched > 30
+
+const top = (l, r = '') => `<div class="top"><h2 class="m">${l}</h2>${r}</div>`
+const num = (n, c) => `<div class="num"><span class="big">${n}</span><span class="m">${c}</span></div>`
+const seg = v => `<div class="seg many plus">${PROJECTS.map(p => `<button tabindex="-1" data-t="p-${p}" aria-pressed="${p === v}">${p}</button>`).join('')}<button tabindex="-1">+</button></div>`
+
+function openCard(t) {
+  const inbox = t.list === 'inbox', to = inbox ? ['next', 'waiting', 'someday'] : ['next', 'waiting', 'someday'].filter(l => l !== t.list)
+  return `<div class="card now open" data-k="card-${t.id}"><div class="text"><span class="nowdot"></span><span class="st">${t.text}</span></div>
+  ${seg(inbox ? S.proj : t.project)}
+  <div class="actions">${to.map((l, i) => `<button tabindex="-1" class="tap" data-t="to-${l}"><span class="${inbox && !i ? 'pb s' : 'box l'}">${l}</span></button>`).join('')}</div>
+  <div class="smalls">${inbox ? '<button tabindex="-1" class="ul" data-t="did">did it now</button>' : t.list === 'next' && !t.today ? '<button tabindex="-1" class="ul" data-t="today">make today\'s one thing</button>' : ''}<button tabindex="-1" class="ul" data-t="del">delete</button></div></div>`
+}
+function row(t) {
+  const a = S.day - t.moved, old = stale(t)
+  const meta = t.list === 'waiting' ? `<span class="meta${a > 7 ? ' ink' : ''}">${a ? plural(a) : 'today'}</span>` : old ? `<span class="meta">${Math.floor((S.day - t.touched) / 7)}w</span>` : ''
+  return `<div class="line${old ? ' stale' : ''}" data-k="${t.id}"><button tabindex="-1" class="tick" data-t="tick-${t.id}" aria-pressed="false"><i></i></button><span class="tx" data-t="row-${t.id}">${t.text}</span>${meta}</div>`
+}
+const dayWeek = v => `<div class="seg l switch">${['day', 'week'].map(x => `<button tabindex="-1" data-t="${x}" aria-pressed="${x === v}">${x}</button>`).join('')}</div>`
+const SCREENS = {
+  mind: () => IDEAS.slice(0, S.shown).map(([id, t, x, y], i) => `<div class="thought" data-k="${id}" style="left:${x}px;top:${y * ($('phone').offsetHeight / 760)}px;animation-delay:-${i * 1.3}s">${t}</div>`).join(''),
+  capture: () => `<div class="head">${top('capture')}</div><div class="fill"></div>
+    ${S.added ? `<div class="card added" data-k="added-${S.added}"><div class="sh"><span>added</span><span class="box">undo</span></div><div>${text(S.added)}</div></div>` : ''}
+    <div class="card now capture write" data-k="field"><span class="caret"${S.draft ? ' style="visibility:hidden"' : ''}></span><div class="draft${S.draft ? '' : ' ph'}">${S.draft || 'write it down'}</div><button tabindex="-1" class="pb" data-t="add">add</button></div>`,
+  inbox: () => {
+    const all = inList('inbox'), [open, ...rest] = all
+    return `<div class="scroll"><div class="head"><h2 class="m">inbox</h2>${num(all.length, 'to sort')}</div>` + (open
+      ? `<div class="stack">${openCard(open)}${rest.length ? `<section class="card" data-k="unsorted"><div class="sh"><h3>unsorted</h3><span>${rest.length}</span></div>${rest.map(t => `<div class="rowbtn" data-k="${t.id}">${t.text}</div>`).join('')}</section>` : ''}</div>`
+      : `<div class="empty"><p>nothing to sort</p><p class="m">everything you caught has a place.</p></div>`) + '</div>'
+  },
+  lists: () => {
+    const all = inList(S.list), one = S.list === 'next' && all.find(t => t.today), rest = all.filter(t => t !== one)
+    const cards = PROJECTS.map(p => {
+      const g = rest.filter(t => t.project === p), i = g.findIndex(t => t.id === S.open)
+      if (!g.length) return ''
+      const wrap = (ts, h) => ts.length || h ? `<section class="card" data-k="g-${p}${h ? '' : '-b'}">${h ? `<div class="sh in"><h3>${p}</h3><span>${g.length}</span></div>` : ''}${ts.map(row).join('')}</section>` : ''
+      return i < 0 ? wrap(g, 1) : wrap(g.slice(0, i), 1) + openCard(g[i]) + wrap(g.slice(i + 1), 0)
+    }).join('')
+    return `<div class="scroll"><div class="head">${top(S.list, '<span class="tap" data-t="review"><span class="box">review ›</span></span>')}${num(all.length, CAPTION[S.list])}</div>
+      <div class="stack">${one ? `<section class="card${S.open ? '' : ' now'}" data-k="one"><div class="sh in"><h3>today</h3></div>${row(one)}</section>` : ''}${cards}</div></div>
+      <div class="seg l switch">${['next', 'waiting', 'someday'].map(l => `<button tabindex="-1" data-t="tab-${l}" aria-selected="${l === S.list}">${l} ${inList(l).length}</button>`).join('')}</div>`
+  },
+  habits: () => {
+    const on = S.habits.filter(h => h.on).length, miss = S.habits.filter(h => h.missed && !h.on), rest = S.habits.filter(h => !miss.includes(h))
+    const line = h => `<div class="line tall" data-k="h-${h.id}"><button tabindex="-1" class="tick l" data-t="h-${h.id}" aria-pressed="${!!h.on}"><i></i></button><span class="tx">${h.name}<small>${h.cue}</small></span><span class="n${h.on ? '' : ' g1'}">${h.run + (h.on ? 1 : 0)}</span></div>`
+    return `<div class="scroll habits"><div class="head">${top('habits', '<span class="m">mon 21 dec</span>')}${num(on, 'of 4 today')}<div class="bar">${S.habits.map((h, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div></div>
+      <div class="stack">${miss.length ? `<section class="card now" data-k="miss"><div class="sh in"><h3>missed yesterday</h3></div>${miss.map(line).join('')}</section>` : ''}<section class="card" data-k="hab"><div class="sh in"><h3>today</h3></div>${rest.map(line).join('')}</section>
+      <div class="links"><span class="tap"><span class="box">edit habits ›</span></span></div></div></div>${dayWeek('day')}`
+  },
+  week: () => {
+    const days = S.back ? [14, 15, 16, 17, 18, 19, 20] : [21, 22, 23, 24, 25, 26, 27]
+    const mark = (h, d) => d > 21 ? 'ahead' : d === 21 ? (h.on ? 'done' : 'open') : h.log[h.log.length - 21 + d] === 'k' || (h.fixed && d === 20) ? 'done' : 'missed'
+    const all = S.habits.flatMap(h => days.map(d => mark(h, d)))
+    return `<div class="scroll habits"><div class="head"><div class="top"><span class="m">habits, ${days[0]} to ${days[6]} dec</span></div><div class="num"><span class="big">${all.filter(m => m === 'done').length}</span><span class="m">of 28</span><div class="weeknav"><button tabindex="-1" data-t="wk-prev"><i>‹</i></button><button tabindex="-1"${S.back ? '' : ' disabled'}><i>›</i></button></div></div></div>
+      <div class="stack byweek"><div class="seven heads">${days.map((d, i) => `<span class="${d === 21 ? 'now' : ''}">${'mtwtfss'[i]}<b>${d}</b></span>`).join('')}</div>${S.habits.map(h => `<section class="card" data-k="w-${h.id}"><div class="named"><span>${h.name}</span><span>${h.run + (h.on && !S.back ? 1 : 0) + (h.fixed ? 1 : 0)}</span></div><div class="seven">${days.map(d => `<div><button tabindex="-1" class="daymark ${mark(h, d)}" data-t="c-${h.id}-${d}"><i></i></button></div>`).join('')}</div></section>`).join('')}</div></div>${dayWeek('week')}`
+  },
+  review: () => {
+    const r = S.rev, names = ['inbox', 'waiting', 'someday', 'projects']
+    let body
+    if (r.step === 4) body = '<div class="empty" style="padding:0 16px"><p>reviewed</p><p class="m">sun 27 dec</p></div><button tabindex="-1" class="pb" data-t="finish">done</button>'
+    else {
+      const t = r.step === 3 ? null : S.tasks.find(x => x.id === r.queue[r.i])
+      const n = t ? S.day - t.touched : 0
+      const vote = (a, b) => `<div class="actions vote"><button tabindex="-1" class="pb" data-t="keep">${a}</button><div class="pair">${b.map(x => `<button tabindex="-1" class="box l tap" data-t="v-${x.split(' ')[0]}">${x}</button>`).join('')}</div></div>`
+      body = `<div class="card now" data-k="rev-${r.step}-${r.i}"><div class="sh"><span>${names[r.step]} · ${r.i + 1} of ${r.queue.length}</span></div>` + (t
+        ? `<p class="entry">${t.text}</p><p class="m" style="margin:0">${t.project} · untouched ${n < 14 ? plural(n) : Math.floor(n / 7) + ' weeks'}</p>${vote('keep', ['move to next', 'drop'])}`
+        : `<p class="entry">writing</p><p class="m" style="margin:0">nothing in next</p><div class="field"><span>add a next step</span><div class="line2">${r.next}</div></div>${vote(r.next ? 'add' : 'keep', ['archive'])}`) + '</div>'
+    }
+    return `<div class="scroll review"><div class="head">${top('<span class="box">‹ lists</span>', '<span class="m">weekly review</span>')}<div class="steps"><div class="bar">${names.map((_, i) => `<i class="${i < r.step ? 'on' : ''}"></i>`).join('')}</div><div class="words m">${names.map(x => `<span>${x}</span>`).join('')}</div></div></div><div class="stack">${body}</div></div>`
+  },
+  rhythm: () => `<div class="rhythm"><div class="card now"><div class="m">all day</div><p class="entry">capture</p></div><div class="card"><div class="m">once a day</div><p class="entry">sort, do, tick habits</p></div><div class="card"><div class="m">once a week</div><p class="entry">review</p></div><a class="pb" href="/" style="text-decoration:none">open mcos</a></div>`,
+}
+function foot() {
+  if (S.route === 'mind' || S.route === 'rhythm') return ''
+  const at = S.route === 'week' ? 'habits' : S.route
+  const link = d => `<a data-t="${d}"${d === 'capture' ? ' class="mid"' : ''}${d === at ? ' aria-current="page"' : ''}><i class="place">${icon(d)}</i>${d === 'inbox' ? `<span>${inList('inbox').length}</span>` : ''}</a>`
+  const toast = `<div class="toast">${S.toast ? `<span class="m">${S.toast}</span><span class="tap" data-t="undo"><span class="box">undo</span></span>` : ''}</div>`
+  if (S.kb) return `<div class="kb">${['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map(r => `<div>${[...r].map(c => `<i class="${c === S.key ? 'hit' : ''}">${c}</i>`).join('')}</div>`).join('')}<div><i class="sp${S.key === ' ' ? ' hit' : ''}"></i></div></div>`
+  const sync = `<button tabindex="-1" class="syncbtn" data-t="sync" aria-busy="${S.busy}">${S.changes && !S.busy ? `<span class="counts"><span class="out">${icon('up')}${S.changes}</span></span>` : ''}<i>${icon('sync')}</i></button>`
+  return `${S.route === 'review' ? '' : sync}<div class="foot">${toast}${S.route === 'review' ? '' : `<nav class="nav">${['inbox', 'lists', 'capture', 'habits', 'notes'].map(link).join('')}</nav>`}</div>`
+}
+const CELLS = [['head', 'holding'], ['inbox', 'caught'], ['next', 'you act'], ['waiting', 'they act'], ['someday', 'not yet'], ['done', 'finished']]
+const mapHTML = () => CELLS.map(([c, d]) => {
+  const ids = c === 'head' ? S.head : c === 'done' ? S.done : inList(c).map(t => t.id)
+  return `<div class="cell${S.hot === c ? ' hot' : ''}">${c}<small>${d}</small><div class="dots">${ids.map(id => `<b data-k="${id}"${IDEAS.some(i => i[0] === id) ? ' class="mine"' : ''}></b>`).join('')}</div></div>`
+}).join('')
+
+/* ---------- drawing, with things gliding from where they were ---------- */
+let scale = 1, lastRoute = '', lastCap = ''
+const rects = root => new Map([...root.querySelectorAll('[data-k]')].map(e => [e.dataset.k, e.getBoundingClientRect()]))
+function glide(root, html, k, ms, fade) {
+  if (root.last === html) return
+  root.last = html
+  const was = rects(root)
+  root.innerHTML = html
+  if (calm.matches || !ms) return
+  for (const e of root.querySelectorAll('[data-k]')) {
+    const a = was.get(e.dataset.k), b = e.getBoundingClientRect()
+    if (!a) { if (fade) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 }); continue }
+    if (e.parentElement.closest('[data-k]')) continue
+    const x = (a.left - b.left) / k, y = (a.top - b.top) / k
+    if (Math.abs(x) + Math.abs(y) > 1) e.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.4,0,.2,1)' })
+  }
+}
+function draw(move = true) {
+  const same = lastRoute === S.route + S.list, scr = $('screen'), y = scr.querySelector('.scroll')?.scrollTop || 0
+  glide(scr, SCREENS[S.route]() + foot(), scale, move && same ? 320 : 0, true)
+  if (same && scr.querySelector('.scroll')) scr.querySelector('.scroll').scrollTop = S.route === 'lists' && !S.open ? 0 : y
+  if (!same && move && !calm.matches) scr.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240 })
+  lastRoute = S.route + S.list
+  glide($('map'), mapHTML(), 1, move ? 700 : 0, true)
+  $('n').textContent = S.head.length
+}
+function fit() {
+  const s = $('slot'), p = $('phone')
+  scale = Math.min(1, (s.clientHeight - 4) / p.offsetHeight, (s.clientWidth - 4) / p.offsetWidth)
+  p.style.transform = `scale(${scale}) translate(-50%,-50%)`
+}
+
+/* ---------- the clock: one timeline that can start from any moment ---------- */
+let now = 0, target = 0, fast = false, run = 0, playing = false, pend = null, saidAt = 0, saidFor = 0, measuring = false
+const starts = []
+let total = 1, chapter = 0
+const never = new Promise(() => {})
+const live = () => !fast
+function wake() { fast = false; draw(false); caption(false) }
+let words = ''
+function caption(move = true) {
+  if (words === lastCap) return
+  lastCap = words
+  $('cap').textContent = words
+  if (move && !calm.matches) $('cap').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 })
+}
+function make(id) {
+  const wait = ms => {
+    if (id !== run) return never
+    if (fast) {
+      if (now + ms <= target) { now += ms; return }
+      ms -= target - now; now = target; wake()
+    }
+    return new Promise(res => { pend = { at: now + ms, res, id } })
+  }
+  const set = f => { if (id !== run) return; f(S); if (live()) draw() }
+  // Each caption stays up long enough to read before the next one replaces it.
+  const settle = async () => { const left = saidAt + saidFor - now; if (left > 0) await wait(left) }
+  const say = async t => { await settle(); if (id !== run) return never; words = t; saidAt = now; saidFor = 900 + t.length * 46; if (live()) caption(); await wait(saidFor * .42) }
+  const chap = async i => { await settle(); await wait(i ? 350 : 0); if (measuring) starts[i] = now; chapter = i; if (live()) hide() }
+  const hide = () => { $('finger').style.opacity = 0 }
+  const tap = async (t, f, after = 700) => {
+    const el = () => $('screen').querySelector(`[data-t="${t}"]`)
+    if (live() && el()) {
+      const sc = el().closest('.scroll')
+      if (sc) { const a = el().getBoundingClientRect(), b = sc.getBoundingClientRect(); if (a.bottom > b.bottom) sc.scrollTop += (a.bottom - b.bottom) / scale + 16 }
+      const a = el().getBoundingClientRect(), p = $('phone').getBoundingClientRect(), x = a.left + Math.min(a.width / 2, 90 * scale)
+      $('finger').style.opacity = 1
+      $('finger').style.transform = `translate(${(x - p.left) / scale}px,${(a.top + a.height / 2 - p.top) / scale}px)`
+    }
+    await wait(620); if (live()) $('finger').classList.add('down')
+    await wait(170); if (live()) $('finger').classList.remove('down')
+    set(f); await wait(after)
+  }
+  const type = async (t, ms, put) => { for (let i = 1; i <= t.length; i++) { set(s => { put(s, t.slice(0, i)); s.key = t[i - 1].toLowerCase() }); await wait(ms) } set(s => { s.key = '' }) }
+  return { wait, set, say, chap, tap, type, hide, settle }
+}
+
+/* ---------- the film ---------- */
+const CHAPTERS = ['head', 'capture', 'sort', 'do', 'habits', 'review', 'sync', 'rhythm']
+const task = (s, id) => s.tasks.find(t => t.id === id)
+async function film({ wait, set, say, chap, tap, type, hide, settle }) {
+  await chap(0)
+  await say('You are carrying more than you think.')
+  for (const [id] of IDEAS) { set(s => { s.shown++; s.head.push(id); s.hot = 'head' }); await wait(620) }
+  await say('Each one pulls at you until it is written down somewhere you trust.')
+
+  await chap(1)
+  set(s => { s.route = 'capture'; s.kb = true; s.hot = 'inbox' })
+  await say('mcos opens ready to write. One thought, one line.')
+  const put = (s, d) => { s.draft = d }
+  const grab = async (id, ms) => {
+    await type(text(id), ms, put)
+    await tap('add', s => { s.draft = ''; s.added = id; s.head = s.head.filter(x => x !== id); s.tasks.push({ id, text: text(id), list: 'inbox', project: null, moved: s.day, touched: s.day }); s.changes++ }, 450)
+  }
+  await grab('roof', 48)
+  await say('Don\u2019t sort it. Don\u2019t tidy it. Catch the next one.')
+  await grab('sign', 30); await grab('chis', 26)
+  await grab('sam', 22); await grab('pod', 22)
+  set(s => { s.kb = false }); hide()
+  await say('Nothing left to hold.')
+
+  await chap(2)
+  await say('Later, sort. The oldest opens first and asks one question: what happens to this?')
+  await tap('inbox', s => { s.route = 'inbox' }, 900)
+  const send = (id, l) => s => { Object.assign(task(s, id), { list: l, project: s.proj, moved: s.day, touched: s.day }); s.hot = l; s.toast = `sent to ${l}`; s.proj = null; s.changes++ }
+  await say('You can act on it. Give it a project and send it to next.')
+  await tap('p-house', s => { s.proj = 'house' }); await tap('to-next', send('roof', 'next'), 900)
+  await say('Someone else has to move first. That is waiting.')
+  await tap('p-work', s => { s.proj = 'work' }); await tap('to-waiting', send('sign', 'waiting'), 900)
+  await say('A good idea, but not now. That is someday.')
+  await tap('p-house', s => { s.proj = 'house' }); await tap('to-someday', send('chis', 'someday'), 900)
+  await say('Takes under two minutes? Do it now. It never needs to be on a list.')
+  await tap('did', s => { s.tasks = s.tasks.filter(t => t.id !== 'sam'); s.done.push('sam'); s.hot = 'done'; s.toast = 'done'; s.changes++ }, 900)
+  await say('Doesn\u2019t matter after all? Delete it. That counts as sorting.')
+  await tap('del', s => { s.tasks = s.tasks.filter(t => t.id !== 'pod'); s.hot = 'inbox'; s.toast = 'deleted'; s.changes++ }, 700)
+  hide()
+  await say('Inbox at zero. Everything you caught has a place.')
+
+  await chap(3)
+  set(s => { s.toast = '' })
+  await say('Next holds only what you can do now, grouped by project.')
+  await tap('lists', s => { s.route = 'lists'; s.hot = 'next' }, 900)
+  await say('Open one and make it today\u2019s one thing. It moves to the top.')
+  await tap('row-roof', s => { s.open = 'roof' }, 900)
+  await tap('today', s => { task(s, 'roof').today = true; s.open = null; s.toast = 'today\u2019s one thing'; s.changes++ }, 900)
+  await say('Do it, then tick it. Done tasks leave the list.')
+  await tap('tick-roof', s => { s.tasks = s.tasks.filter(t => t.id !== 'roof'); s.done.push('roof'); s.hot = 'done'; s.toast = `done · ${text('roof')}`; s.changes++ }, 1100)
+  await say('Wrong tap? Undo waits five seconds. Nothing ever asks \u201care you sure?\u201d')
+  const pr = { id: 'pr', text: 'Review the onboarding PR', list: 'next', project: 'work', moved: -2, touched: -2 }
+  await tap('tick-pr', s => { s.tasks = s.tasks.filter(t => t.id !== 'pr'); s.done.push('pr'); s.toast = `done · ${pr.text}`; s.changes++ }, 700)
+  await tap('undo', s => { s.tasks.push({ ...pr }); s.done.pop(); s.toast = ''; s.hot = 'next'; s.changes++ }, 700)
+  await say('Waiting shows how long each thing has sat. Past a week, the age stands out: time to chase.')
+  await tap('tab-waiting', s => { s.list = 'waiting'; s.hot = 'waiting' }, 900)
+  await say('Someday asks nothing of you. Old items fade until the weekly review.')
+  await tap('tab-someday', s => { s.list = 'someday'; s.hot = 'someday' }, 900)
+
+  await chap(4)
+  await say('Habits are separate. A short list, ticked once a day.')
+  await tap('habits', s => { s.route = 'habits'; s.list = 'next'; s.hot = '' }, 700)
+  const tick = id => s => { s.habits.find(h => h.id === id).on = true; s.changes++ }
+  await tap('h-poem', tick('poem'), 300); await tap('h-train', tick('train'), 600)
+  await say('One missed day doesn\u2019t break a run. It moves to the top so you don\u2019t miss twice.')
+  await tap('h-walk', tick('walk'), 900)
+  await say('Week shows every habit, day by day. Two misses in a row end a run.')
+  await tap('week', s => { s.route = 'week' }, 900)
+  await say('Forgot to tick one? Go back and tap the day. A routine opens to its parts.')
+  await tap('wk-prev', s => { s.back = true }, 700)
+  await tap('c-walk-20', s => { s.habits.find(h => h.id === 'walk').fixed = true; s.changes++ }, 1100)
+
+  await chap(5)
+  hide()
+  set(s => { s.route = 'lists'; s.list = 'next'; s.day = 6 })
+  await say('Six days later. Once a week, each old item has to earn its place again.')
+  await tap('review', s => { s.route = 'review'; s.rev = { step: 1, i: 0, queue: ['paint', 'sign'], next: '' }; s.hot = 'waiting' }, 900)
+  await say('One at a time, oldest first. Still waiting on it? Keep.')
+  const step = f => s => { f?.(s); const r = s.rev; if (++r.i >= r.queue.length) { r.step++; r.i = 0; r.queue = r.step === 2 ? ['bench', 'chis'] : ['writing']; s.hot = r.step === 2 ? 'someday' : 'next' } }
+  const keep = id => step(s => { task(s, id).touched = s.day; s.changes++ })
+  await tap('keep', keep('paint'), 500); await tap('keep', keep('sign'), 600)
+  await say('Someday gets the same question. Be honest, and drop what you won\u2019t do.')
+  await tap('v-drop', step(s => { s.tasks = s.tasks.filter(t => t.id !== 'bench'); s.toast = 'dropped'; s.changes++ }), 900)
+  await say('Ready for one of them? Move it to next.')
+  await tap('v-move', step(s => { Object.assign(task(s, 'chis'), { list: 'next', moved: s.day, touched: s.day }); s.toast = 'sent to next'; s.changes++ }), 900)
+  hide()
+  await say('Last, any project with nothing in next. It has stalled, so give it a next step.')
+  await type('Draft the salt poem', 42, (s, d) => { s.rev.next = d })
+  await tap('keep', s => { s.tasks.push({ id: 'salt', text: 'Draft the salt poem', list: 'next', project: 'writing', moved: s.day, touched: s.day }); s.rev.step = 4; s.toast = ''; s.changes++ }, 900)
+  await tap('finish', s => { s.route = 'lists'; s.changes++ }, 900)
+
+  await chap(6)
+  await say('Changes stay on this device until you sync. Blue counts what is waiting here.')
+  await tap('sync', s => { s.busy = true; s.hot = '' }, 1500)
+  set(s => { s.busy = false; s.changes = 0 }); hide()
+  await say('One tap checks them in to git and pulls the latest. Red means something is waiting on GitHub.')
+
+  await chap(7)
+  set(s => { s.route = 'rhythm' })
+  await say('Capture all day. Sort once a day. Review once a week.')
+  await say('mcos holds it, so your head doesn\u2019t have to.')
+  await settle()
+}
+
+/* ---------- player ---------- */
+async function start(at, go) {
+  const id = ++run
+  pend = null; S = fresh(); now = 0; saidAt = saidFor = 0; target = Math.min(at, total); fast = true; lastRoute = ''; words = ''
+  $('finger').style.opacity = 0; $('finger').classList.remove('down')
+  play(go)
+  await film(make(id))
+  if (id === run) { if (fast) wake(); now = total; play(false) }
+}
+function play(on) {
+  playing = on
+  for (const a of document.getAnimations()) on ? a.play() : a.effect?.getTiming().iterations === Infinity || a.pause()
+  $('play').textContent = on ? 'pause' : now >= total ? 'replay' : 'play'
+}
+let last = 0
+function frame(t) {
+  const dt = Math.min(100, t - last); last = t
+  if (playing) {
+    now += dt
+    if (pend && now >= pend.at) { const p = pend; pend = null; if (p.id === run) now = p.at; p.res() }
+  }
+  starts.forEach((a, i) => {
+    const b = starts[i + 1] ?? total, u = $('chaps').children[i]
+    u.querySelector('u').style.width = Math.max(0, Math.min(1, (now - a) / (b - a))) * 100 + '%'
+    i === chapter ? u.setAttribute('aria-current', 'step') : u.removeAttribute('aria-current')
+  })
+  $('chapname').textContent = CHAPTERS[chapter] === 'head' ? 'how mcos works' : CHAPTERS[chapter]
+  requestAnimationFrame(frame)
+}
+const jump = i => start(starts[Math.max(0, Math.min(CHAPTERS.length - 1, i))], true)
+$('play').onclick = () => now >= total ? start(0, true) : play(!playing)
+$('chaps').innerHTML = CHAPTERS.map((c, i) => `<button data-i="${i}"><span><u></u></span><em>${c}</em></button>`).join('')
+$('chaps').onclick = e => { const b = e.target.closest('button'); if (b) { if (e.detail) b.blur(); jump(+b.dataset.i) } }
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') location.href = '/'
+  else if (e.key === 'ArrowRight') jump(chapter + 1)
+  else if (e.key === 'ArrowLeft') jump(now - starts[chapter] > 1500 ? chapter : chapter - 1)
+  else if (e.key === ' ' && !e.target.closest?.('button,a')) { e.preventDefault(); $('play').click() }
+})
+const slotSize = new ResizeObserver(fit); slotSize.observe($('slot'))
+
+;(async () => {
+  // Run the film once without drawing, to learn how long each chapter is.
+  measuring = true; run = 1; S = fresh(); fast = true; target = Infinity
+  await film(make(1))
+  total = now; measuring = false
+  fit()
+  const h = CHAPTERS.indexOf(location.hash.slice(1))
+  requestAnimationFrame(frame)
+  start(h > 0 ? starts[h] : 0, !calm.matches)
+})()
+}
+</script>
+</body>
+</html>

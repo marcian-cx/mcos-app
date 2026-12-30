@@ -1,0 +1,90 @@
+/* Kanso components, version 2: one ink, one face. On the tokens in tokens.css. */
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-mono);font-size:15px;line-height:24px;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+a{color:inherit}
+:focus-visible{outline:var(--focus) solid var(--ink);outline-offset:3px}
+
+/* text: two tones, four sizes */
+.m{font-size:13px;line-height:20px;color:var(--g1)}
+.big{font-size:72px;line-height:1;font-weight:300}
+.st{font-weight:500}
+
+/* the screen skeleton: label row, number, cards, nav */
+.head{padding:var(--space-13) var(--space-7) 0}
+.head .top{display:flex;justify-content:space-between;align-items:center;min-height:20px}
+.head .num{display:flex;align-items:baseline;gap:12px;margin-top:6px}
+.head .big{margin-left:-4px}
+.head .bar{margin-top:14px}
+.stack{display:flex;flex-direction:column;gap:var(--space-3);padding:var(--space-5) var(--space-3) 0}
+
+/* cards: plain is behind you or simply a group, now is where you are, ahead is not reached */
+.card{background:var(--sel);border-radius:var(--radius-card);padding:var(--space-3) var(--space-4)}
+.card.now{background:var(--bg);box-shadow:inset 0 0 0 var(--outline-now) var(--ink)}
+.card.ahead{background:none;border:1px dashed var(--g2);color:var(--g1)}
+.sh{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;line-height:20px;color:var(--g1)}
+.sh.in{padding-left:var(--space-7)}
+
+/* lines in a card, and the marks in their margin */
+.line{display:flex;align-items:flex-start;min-height:var(--row-height)}
+.line .tx{flex:1;min-width:0;padding:10px 0;text-align:left}
+.line .tx small{display:block;font-size:13px;line-height:20px;color:var(--g1)}
+.line .meta{flex:none;padding:12px 0 0 12px;font-size:13px;line-height:20px;color:var(--g1)}
+.line .n{flex:none;padding:10px 0 0 12px}
+.tick{flex:none;width:44px;height:44px;margin:0 -1px 0 -15px;display:flex;align-items:center;justify-content:center}
+.tick i{display:block;width:14px;height:14px;border-radius:50%;border:var(--mark) solid var(--ink)}
+.tick.l{margin:0 -3px 0 -13px}
+.tick.l i{width:18px;height:18px}
+.tick[aria-pressed="true"] i{background:var(--ink)}
+.nowdot{flex:none;width:20px;height:24px;display:flex;align-items:center}
+.nowdot::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ink)}
+
+/* actions: one filled pill; small actions boxed or underlined, always in ink */
+.pb{display:inline-flex;align-items:center;justify-content:center;height:var(--control-height);padding:0 20px;border-radius:var(--radius-pill);background:var(--ink);color:var(--bg);font-weight:500}
+.pb.s{height:34px;padding:0 18px}
+.pb:disabled{opacity:.4;cursor:default}
+.box{display:inline-flex;align-items:center;height:var(--box-height);padding:0 12px;border:1px solid var(--ink);border-radius:var(--radius-pill);font-size:13px;color:var(--ink);text-decoration:none}
+.box.l{height:34px;padding:0 14px;font-size:15px}
+.ul{font-size:13px;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+.tap{min-height:var(--tap-min);display:inline-flex;align-items:center;text-decoration:none}
+
+/* choices are segments */
+.seg{display:flex;padding:3px;background:var(--sel);border-radius:var(--radius-card);font-size:13px}
+.card:not(.now) .seg{background:var(--bg)}
+.seg button{flex:1 1 auto;height:var(--segment-height);padding:0 6px;border-radius:var(--radius-inner)}
+.seg.l button{height:38px}
+.seg button[aria-pressed="true"],.seg button[aria-selected="true"]{background:var(--bg);box-shadow:inset 0 0 0 1px var(--ink)}
+.card:not(.now) .seg button[aria-pressed="true"],.card:not(.now) .seg button[aria-selected="true"]{background:var(--sel)}
+
+/* bars: counted in segments, or measured */
+.bar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--space-1)}
+.bar i{height:var(--bar);border-radius:var(--radius-pill);background:var(--g3)}
+.bar i.on{background:var(--ink)}
+.meter{height:var(--bar);border-radius:var(--radius-pill);background:var(--g3)}
+.meter i{display:block;height:100%;border-radius:var(--radius-pill);background:var(--ink)}
+
+/* writing */
+.write{display:flex;align-items:flex-end;gap:12px}
+.write .caret{flex:none;align-self:flex-start;width:2px;height:26px;margin-top:1px;background:var(--ink)}
+.write textarea{flex:1;min-width:0;display:block;resize:none;border:0;background:transparent;font-size:20px;font-weight:300;line-height:28px;padding:0;outline:none;caret-color:var(--ink)}
+.write textarea::placeholder{color:var(--g1);opacity:1}
+.field{display:flex;flex-direction:column;gap:4px}
+.field span{font-size:13px;line-height:20px;color:var(--g1)}
+.field input{height:44px;border:0;border-bottom:1px solid var(--g3);background:transparent;padding:0;border-radius:0;outline:none}
+.field input:focus{border-bottom-color:var(--ink)}
+
+/* navigation */
+.nav{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:var(--nav-height);padding:0 12px;border-top:1px solid var(--g3)}
+.nav a{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--g2);font-size:13px;text-decoration:none}
+.nav a span{color:var(--g1)}
+.nav a[aria-current="page"],.nav a[aria-current="page"] span{color:var(--ink)}
+.nav svg,.rail svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:var(--mark);stroke-linecap:round;stroke-linejoin:round}
+.rail{display:flex;flex-direction:column;gap:4px;width:var(--rail-width);padding:var(--space-13) var(--space-3) var(--space-7);border-right:1px solid var(--g3);min-height:340px}
+.rail .name{padding:0 var(--space-4) var(--space-7);font-size:13px;line-height:20px;color:var(--g1)}
+.rail a{display:flex;align-items:center;gap:12px;height:44px;padding:0 var(--space-4);border-radius:var(--radius-card);text-decoration:none}
+.rail a svg{color:var(--g2)}
+.rail a .c{margin-left:auto;font-size:13px;color:var(--g1)}
+.rail a[aria-current="page"]{background:var(--sel);font-weight:500}
+.rail a[aria-current="page"] svg{color:var(--ink)}
+
