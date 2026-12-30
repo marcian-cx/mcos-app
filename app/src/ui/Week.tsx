@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { tick, tickRoutine, toggleSkip } from '../lib/actions.ts'
 import { DAY_NAMES, addDays, parseDay, shortDate, today, weekOf } from '../lib/dates.ts'
 import { type WeekMark, canEdit, run, runText, skipped, subsOn, tickedToday, topLevel, weekMark } from '../lib/derive.ts'
-import { type Habit, label } from '../lib/model.ts'
+import { type Data, type Habit, label } from '../lib/model.ts'
 import { useStore } from '../lib/store.ts'
 import { Hold } from './Hold.tsx'
+import { Pillar } from './Pillar.tsx'
 
 const SAID: Record<WeekMark, string> = {
   done: 'done',
@@ -31,17 +32,26 @@ export function WeekNav({ week, first, go }: { week: string[]; first: string; go
 }
 
 function DayHeads({ week }: { week: string[] }) {
+  const data = useStore(s => s.view)
   const now = today()
   return (
     <div className="seven heads" aria-hidden="true">
       {week.map((d, i) => (
         <span key={d} className={d === now ? 'now' : ''}>
+          <Stood day={d} data={data} />
           {DAY_NAMES[i][0]}
           <b>{parseDay(d).getDate()}</b>
         </span>
       ))}
     </div>
   )
+}
+
+// That day's column, as far as it got.
+function Stood({ day, data }: { day: string; data: Data }) {
+  const now = today()
+  const m = topLevel(data).map(h => weekMark(data, h, day, now)).filter(x => x !== 'off' && x !== 'skip')
+  return <Pillar total={m.length} done={m.filter(x => x === 'done').length} w={24} h={m.length * 13} now={day === now} />
 }
 
 // The run as it stood at the end of that week.

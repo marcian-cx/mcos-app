@@ -5,9 +5,14 @@ const KEY = 'mcos.how'
 
 export function HowLink() {
   return (
-    <a className="tap" href="/how/">
-      <span className="box">how it works ›</span>
-    </a>
+    <span style={{ display: 'flex', gap: 'var(--space-2)' }}>
+      <a className="tap" href="/how/">
+        <span className="box">how it works</span>
+      </a>
+      <a className="tap" href="#/settings">
+        <span className="box">settings</span>
+      </a>
+    </span>
   )
 }
 

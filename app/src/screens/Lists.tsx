@@ -27,7 +27,7 @@ function Row({ task, onOpen }: { task: Task; onOpen: () => void }) {
   )
 }
 
-export function Switcher({ list, go }: { list: Shown; go: (l: Shown) => void }) {
+function Switcher({ list, go }: { list: Shown; go: (l: Shown) => void }) {
   const data = useStore(s => s.view)
   return (
     <div className="seg l switch" role="tablist" aria-label="List">
@@ -40,7 +40,7 @@ export function Switcher({ list, go }: { list: Shown; go: (l: Shown) => void }) 
   )
 }
 
-export function ListBody({ list, head = true }: { list: Shown; head?: boolean }) {
+function ListBody({ list }: { list: Shown }) {
   const data = useStore(s => s.view)
   const [open, setOpen] = useState<string | null>(null)
   const items = inList(data, list)
@@ -102,20 +102,18 @@ export function ListBody({ list, head = true }: { list: Shown; head?: boolean })
 
   return (
     <>
-      {head && (
-        <div className="head">
-          <div className="top">
-            <h1 className="m">{list}</h1>
-            <a className="tap" href="#/review">
-              <span className="box">review ›</span>
-            </a>
-          </div>
-          <div className="num">
-            <span className="big">{items.length}</span>
-            <span className="m">{CAPTION[list]}</span>
-          </div>
+      <div className="head">
+        <div className="top">
+          <h1 className="m">{list}</h1>
+          <a className="tap" href="#/review">
+            <span className="box">review ›</span>
+          </a>
         </div>
-      )}
+        <div className="num">
+          <span className="big">{items.length}</span>
+          <span className="m">{CAPTION[list]}</span>
+        </div>
+      </div>
       <div className="stack">{cards}</div>
     </>
   )

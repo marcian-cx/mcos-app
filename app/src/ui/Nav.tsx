@@ -1,4 +1,3 @@
-import { signOut } from '../lib/github.ts'
 import { sync, useStore } from '../lib/store.ts'
 import { Icon, type IconName } from './icons.tsx'
 
@@ -46,7 +45,7 @@ export function SyncButton() {
   )
 }
 
-// On the rail, sync is a filled button under the links.
+// On the rail, sync is a row at the foot, above sign out.
 function RailSync() {
   const { busy, label, counts } = useSync()
   return (
@@ -112,22 +111,14 @@ export function Rail({ at, waiting, habits }: { at: Dest | null; waiting: Waitin
           aria-current={d === at ? 'page' : undefined}
           aria-label={tasksAt(d, waiting) ? named(d, waiting) : undefined}
         >
-          <Place name={d} n={tasksAt(d, waiting)} />
+          <Icon name={d} />
           {d}
-          {d === 'habits' && <span className="c">{habits}</span>}
+          <span className="c">{d === 'habits' ? habits : tasksAt(d, waiting) || ''}</span>
         </a>
       ))}
-      <RailSync />
       <div className="out">
-        <button
-          className="ul tap"
-          onClick={() => {
-            signOut()
-            location.reload()
-          }}
-        >
-          sign out
-        </button>
+        <RailSync />
+        <a href="#/settings">settings</a>
       </div>
     </nav>
   )

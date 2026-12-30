@@ -4,7 +4,7 @@ import { capture, uncapture } from '../lib/actions.ts'
 import type { Task } from '../lib/model.ts'
 
 // The page opens here, cursor in the field. Nothing at the top on purpose.
-export function Capture({ desk = false }: { desk?: boolean }) {
+export function Capture() {
   const [text, setText] = useState('')
   const [last, setLast] = useState<Task | null>(null)
   const field = useRef<HTMLTextAreaElement>(null)
@@ -49,8 +49,6 @@ export function Capture({ desk = false }: { desk?: boolean }) {
       </button>
     </form>
   )
-
-  if (desk) return form
 
   return (
     <>

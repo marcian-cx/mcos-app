@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { inList } from '../lib/derive.ts'
 import { useStore } from '../lib/store.ts'
 import { OpenTask } from '../ui/OpenTask.tsx'
+import { Stones } from '../ui/Stones.tsx'
 
-export function InboxBody({ head = true }: { head?: boolean }) {
+export function Inbox() {
   const data = useStore(s => s.view)
   const items = inList(data, 'inbox').sort((a, b) => a.added.localeCompare(b.added))
   const [chosen, setChosen] = useState<string | null>(null)
@@ -11,16 +12,15 @@ export function InboxBody({ head = true }: { head?: boolean }) {
   const rest = items.filter(t => t !== open)
 
   return (
-    <>
-      {head && (
-        <div className="head">
-          <h1 className="m">inbox</h1>
-          <div className="num">
-            <span className="big">{items.length}</span>
-            <span className="m">to sort</span>
-          </div>
+    <div className="scroll">
+      <div className="head pic">
+        <h1 className="m">inbox</h1>
+        <div className="num">
+          <span className="big">{items.length}</span>
+          <span className="m">to sort</span>
         </div>
-      )}
+        {open && <Stones id={open.id} />}
+      </div>
       {items.length === 0 ? (
         <div className="empty">
           <p>nothing to sort</p>
@@ -44,14 +44,6 @@ export function InboxBody({ head = true }: { head?: boolean }) {
           )}
         </div>
       )}
-    </>
-  )
-}
-
-export function Inbox() {
-  return (
-    <div className="scroll">
-      <InboxBody />
     </div>
   )
 }

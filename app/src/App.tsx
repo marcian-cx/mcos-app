@@ -5,18 +5,18 @@ import { signIn, signedIn } from './lib/github.ts'
 import { dismissParked, useStore } from './lib/store.ts'
 import { Capture } from './screens/Capture.tsx'
 import { Habits } from './screens/Habits.tsx'
-import { Inbox, InboxBody } from './screens/Inbox.tsx'
-import { ListBody, Lists, Switcher, type Shown } from './screens/Lists.tsx'
+import { Inbox } from './screens/Inbox.tsx'
+import { Lists, type Shown } from './screens/Lists.tsx'
 import { Manage } from './screens/Manage.tsx'
 import { Notes } from './screens/Notes.tsx'
 import { Review } from './screens/Review.tsx'
+import { Settings } from './screens/Settings.tsx'
 import { SignIn } from './screens/SignIn.tsx'
-import { HowCard, HowLink } from './ui/How.tsx'
 import { Nav, Rail, SyncButton, type Dest } from './ui/Nav.tsx'
 import { Toast } from './ui/Toast.tsx'
 
-type Route = 'capture' | 'inbox' | 'lists' | 'habits' | 'manage' | 'review' | 'notes'
-const ROUTES: Route[] = ['capture', 'inbox', 'lists', 'habits', 'manage', 'review', 'notes']
+type Route = 'capture' | 'inbox' | 'lists' | 'habits' | 'manage' | 'review' | 'notes' | 'settings'
+const ROUTES: Route[] = ['capture', 'inbox', 'lists', 'habits', 'manage', 'review', 'notes', 'settings']
 
 function readHash(): Route {
   const r = location.hash.replace(/^#\/?/, '').split('?')[0] as Route
@@ -75,7 +75,7 @@ export function App({ signInFailed }: { signInFailed: boolean }) {
   const due = dueToday(data, day)
   const habitsLabel = `${due.filter(h => tickedToday(data, h, day)).length} of ${due.filter(h => !skipped(data, h, day)).length}`
   const at: Dest | null =
-    route === 'manage' ? 'habits' : route === 'review' ? null : route
+    route === 'settings' ? null : route === 'manage' ? 'habits' : route === 'review' ? 'lists' : route
   const focused = route === 'review'
   const go = (r: Route) => (location.hash = `#/${r}`)
 
@@ -84,50 +84,16 @@ export function App({ signInFailed }: { signInFailed: boolean }) {
   else if (route === 'habits') screen = <Habits desk={desk} />
   else if (route === 'manage') screen = <Manage />
   else if (route === 'notes') screen = <Notes />
-  else if (desk)
-    screen = (
-      <div className="scroll desk">
-        <div className="head">
-          <div className="top">
-            <h1 className="m">capture</h1>
-            <HowLink />
-          </div>
-        </div>
-        <HowCard />
-        <Capture desk />
-        <div className="cols">
-          <div>
-            <div className="head">
-              <h1 className="m">inbox · {inbox} to sort</h1>
-            </div>
-            <InboxBody head={false} />
-          </div>
-          <div>
-            <div className="head">
-              <div className="top">
-                <h1 className="m">lists</h1>
-                <a className="tap" href="#/review">
-                  <span className="box">review ›</span>
-                </a>
-              </div>
-            </div>
-            <div style={{ padding: '20px 0 0' }}>
-              <Switcher list={list} go={setList} />
-            </div>
-            <ListBody list={list} head={false} />
-          </div>
-        </div>
-      </div>
-    )
+  else if (route === 'settings') screen = <Settings />
   else if (route === 'inbox') screen = <Inbox />
   else if (route === 'lists') screen = <Lists list={list} go={setList} />
   else screen = <Capture />
 
   return (
     <div className="app">
-      {desk && !focused && <Rail at={at} waiting={waiting} habits={habitsLabel} />}
+      {desk && <Rail at={at} waiting={waiting} habits={habitsLabel} />}
       <main className="screen" key={route}>
-        {screen}
+        <div className="page">{screen}</div>
         {!desk && !focused && <SyncButton />}
         <div className="foot">
           {status === 'signedout' && (

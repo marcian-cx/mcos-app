@@ -24,6 +24,7 @@ import { useStore } from '../lib/store.ts'
 import { Day } from '../ui/Day.tsx'
 import { Hold } from '../ui/Hold.tsx'
 import { Marks } from '../ui/Marks.tsx'
+import { Pillar } from '../ui/Pillar.tsx'
 import { Week, WeekNav } from '../ui/Week.tsx'
 
 // A routine and a standalone habit are the same row. The routine's tick takes
@@ -202,7 +203,7 @@ export function Habits({ desk }: { desk: boolean }) {
 
   if (!data.habits.length)
     return (
-      <div className="scroll habits narrow">
+      <div className="scroll habits">
         <div className="head">
           <h1 className="m">habits</h1>
         </div>
@@ -231,7 +232,7 @@ export function Habits({ desk }: { desk: boolean }) {
   if (view === 'week')
     return (
       <>
-        <div className="scroll habits narrow">
+        <div className="scroll habits">
           <div className="head">
             <div className="top">
               <h1 className="m" aria-live="polite">
@@ -244,33 +245,29 @@ export function Habits({ desk }: { desk: boolean }) {
               <WeekNav week={week} first={firstWeek(data, day)} go={setMonday} />
             </div>
           </div>
-          {desk && toggle}
           <Week key={monday} week={week} />
           {links}
         </div>
-        {!desk && toggle}
+        {toggle}
       </>
     )
 
   return (
     <>
-      <div className="scroll habits narrow">
+      <div className="scroll habits">
         <div className="head">
           <div className="top">
             <h1 className="m">habits</h1>
             <span className="m">{shortDate(day)}</span>
           </div>
-          <div className="num">
-            <span className="big">{done}</span>
-            <span className="m">of {asked.length} today</span>
-          </div>
-          <div className="bar grow" role="img" aria-label={`${done} of ${asked.length} habits done today`}>
-            {asked.map((h, i) => (
-              <i key={h.name} className={i < done ? 'on' : ''} />
-            ))}
+          <div className="whole">
+            <div className="num">
+              <span className="big">{done}</span>
+              <span className="m">of {asked.length} today</span>
+            </div>
+            <Pillar total={asked.length} done={done} w={desk ? 84 : 46} h={desk ? 300 : 140} />
           </div>
         </div>
-        {desk && toggle}
         <div className="stack">
           <Day
             due={due}
@@ -280,10 +277,10 @@ export function Habits({ desk }: { desk: boolean }) {
             body={h => <OpenRoutine key={h.name} habit={h} clock onClose={() => setOpen(null)} />}
           />
           {resting.length > 0 && <p className="note m">not today: {resting.map(h => h.name).join(', ')}</p>}
-          {links}
         </div>
+        {links}
       </div>
-      {!desk && toggle}
+      {toggle}
     </>
   )
 }

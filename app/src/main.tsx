@@ -1,11 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { App } from './App.tsx'
+import { design } from './lib/design.ts'
 import { finishSignIn } from './lib/github.ts'
 import { load, pullOnOpen } from './lib/store.ts'
-import './styles/tokens.css'
-import './styles/bundle.css'
-import './styles/app.css'
 
 // Paper or Ink, following the system setting.
 const dark = matchMedia('(prefers-color-scheme: dark)')
@@ -14,7 +11,6 @@ const theme = () => {
   const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg)
 }
-theme()
 dark.addEventListener('change', theme)
 
 // A new version takes over as soon as it's installed: reload so this page runs
@@ -35,12 +31,20 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 }
 
 async function start() {
+  // Two designs on trial, one set of data: only the chosen one is loaded.
+  const { App } = design() === 'paper' ? await import('./paper.ts') : await import('./classic/index.ts')
+  theme()
   let failed = false
   await load()
   if (import.meta.env.DEV && location.search.includes('local')) {
     const { localData } = await import('./lib/dev.ts')
     const { showLocal } = await import('./lib/store.ts')
     showLocal(localData())
+  }
+  if (import.meta.env.DEV && location.search.includes('look')) {
+    const { lookData } = await import('./lib/look.ts')
+    const { showLocal } = await import('./lib/store.ts')
+    showLocal(lookData())
   }
   try {
     await finishSignIn()

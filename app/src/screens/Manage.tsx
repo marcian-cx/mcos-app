@@ -80,7 +80,7 @@ export function Manage() {
   }
 
   return (
-    <div className="scroll narrow" ref={page}>
+    <div className="scroll" ref={page}>
       <div className="head">
         <div className="top">
           <a className="tap" href="#/habits">
