@@ -1,8 +1,10 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { design } from './lib/design.ts'
+import './styles/brush.css'
+import { App } from './App.tsx'
 import { finishSignIn } from './lib/github.ts'
 import { load, pullOnOpen } from './lib/store.ts'
+import { marks } from './ui/Enso.tsx'
 
 // Paper or Ink, following the system setting.
 const dark = matchMedia('(prefers-color-scheme: dark)')
@@ -31,8 +33,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 }
 
 async function start() {
-  // Two designs on trial, one set of data: only the chosen one is loaded.
-  const { App } = design() === 'paper' ? await import('./paper.ts') : await import('./classic/index.ts')
+  marks()
   theme()
   let failed = false
   await load()

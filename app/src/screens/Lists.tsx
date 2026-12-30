@@ -1,21 +1,42 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { done } from '../lib/actions.ts'
 import { today } from '../lib/dates.ts'
 import { count, inList, isStale, staleAge, waitingAge, waitingLong } from '../lib/derive.ts'
 import type { List, Task } from '../lib/model.ts'
 import { useStore } from '../lib/store.ts'
 import { OpenTask } from '../ui/OpenTask.tsx'
+import { Nothing } from '../ui/Enso.tsx'
 
 type Shown = Exclude<List, 'inbox'>
 const SHOWN: Shown[] = ['next', 'waiting', 'someday']
 const CAPTION: Record<Shown, string> = { next: 'to do', waiting: 'waiting', someday: 'maybe' }
 
+// Checked off, then gone. The row stays a moment to show the check being drawn; leaving sooner finishes it at
+// once, and finishing twice does nothing.
+function useDone(id: string) {
+  const [struck, setStruck] = useState(false)
+  useEffect(() => {
+    if (!struck) return
+    const finish = () => done(id)
+    const t = setTimeout(finish, 200)
+    addEventListener('pagehide', finish)
+    return () => {
+      clearTimeout(t)
+      removeEventListener('pagehide', finish)
+      finish()
+    }
+  }, [struck, id])
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  return [struck, () => (still ? done(id) : setStruck(true))] as const
+}
+
 function Row({ task, onOpen }: { task: Task; onOpen: () => void }) {
   const day = today()
   const stale = isStale(task, day)
+  const [struck, strike] = useDone(task.id)
   return (
     <div className={`line${stale ? ' stale' : ''}`}>
-      <button className="tick" aria-pressed="false" aria-label={`Done: ${task.text}`} onClick={() => done(task.id)}>
+      <button className="tick" aria-pressed={struck} aria-label={`Done: ${task.text}`} onClick={strike}>
         <i />
       </button>
       <button className="tx" onClick={onOpen}>
@@ -115,6 +136,7 @@ function ListBody({ list }: { list: Shown }) {
         </div>
       </div>
       <div className="stack">{cards}</div>
+      {!items.length && <Nothing>{`nothing ${list === 'next' ? 'to do' : list === 'waiting' ? 'to wait for' : 'for someday'}`}</Nothing>}
     </>
   )
 }

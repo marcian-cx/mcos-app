@@ -5,7 +5,7 @@ import { type WeekMark, canEdit, run, runText, skipped, subsOn, tickedToday, top
 import { type Data, type Habit, label } from '../lib/model.ts'
 import { useStore } from '../lib/store.ts'
 import { Hold } from './Hold.tsx'
-import { Pillar } from './Pillar.tsx'
+import { Day } from './Enso.tsx'
 
 const SAID: Record<WeekMark, string> = {
   done: 'done',
@@ -47,11 +47,11 @@ function DayHeads({ week }: { week: string[] }) {
   )
 }
 
-// That day's column, as far as it got.
+// That day's picture, as far as it got.
 function Stood({ day, data }: { day: string; data: Data }) {
   const now = today()
   const m = topLevel(data).map(h => weekMark(data, h, day, now)).filter(x => x !== 'off' && x !== 'skip')
-  return <Pillar total={m.length} done={m.filter(x => x === 'done').length} w={24} h={m.length * 13} now={day === now} />
+  return <Day total={m.length} done={m.filter(x => x === 'done').length} w={24} now={day === now} />
 }
 
 // The run as it stood at the end of that week.

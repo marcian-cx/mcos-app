@@ -1,0 +1,97 @@
+@import './tokens.css';
+@import './bundle.css';
+@import './app.css';
+/* Over bundle.css and app.css: every picture a brush stroke. --enso, --stroke
+   and --stroke-down are cut in ui/Enso.tsx. Words, icons and buttons stay crisp; red is a solid mark and means "here". */
+:root{--quick:.16s;--paint:.45s cubic-bezier(.3,.8,.25,1)}
+@property --p{syntax:'<number>';inherits:false;initial-value:0}
+
+/* the enso */
+.enso{position:relative;display:block;flex:none}
+.enso svg{display:block;width:100%;height:auto;fill:var(--ink);overflow:visible}
+.enso .guide{fill:var(--g3)}
+.wipe{fill:none;stroke:#fff;transition:stroke-dashoffset var(--paint)}
+.mark{transform-origin:50% 50%;transform-box:view-box;transition:transform var(--paint)}
+.mark circle{fill:var(--red);transform-box:fill-box;transform-origin:50% 50%;transition:transform .2s .25s}
+.whole>.enso{margin:var(--space-3) -4px 0 0}
+.heads .enso{margin:0 auto var(--space-1)}
+.caught svg+svg{position:absolute;inset:0}
+.caught svg+svg circle{transform-box:fill-box;transform-origin:50% 50%;transition:transform .2s}
+.caught .here{fill:var(--red);animation:land .22s cubic-bezier(.3,1.3,.4,1)}
+@keyframes land{from{transform:scale(0)}}
+.head.pic{position:relative}
+.head.pic .caught{position:absolute;right:24px;bottom:-4px;width:112px}
+.pic~.stack .nowdot{display:none}
+
+/* checked off: the ring becomes a small enso, in one stroke */
+.tick i,.tick[aria-pressed] i,.line .whole[aria-pressed] .tick i,.daymark[class] i{position:relative;border:0;background:none}
+.tick i::before,.daymark i::before,:is(.tick,.daymark) i::after,.did::before,.review .empty::before{content:"";position:absolute;inset:0}
+.tick i::before,.daymark i::before{border:1px solid var(--g1);border-radius:50%}
+:is(.tick,.daymark) i::after,.did::before,.review .empty::before{inset:-3px;background:var(--ink);mask:var(--cut,var(--enso)) 0 0/100% 100%,conic-gradient(from 199deg,#000 calc(var(--p)*360deg),transparent 0);mask-composite:intersect}
+:is(.tick,.daymark) i::after{transition:--p var(--quick) ease-out}
+:is(.tick[aria-pressed=true],.whole[aria-pressed=true] .tick,.daymark.done) i::after{--p:1}
+:is(.tick[aria-pressed=mixed],.daymark.part) i::after{--p:.5}
+:is(.tick[aria-pressed=true],.whole[aria-pressed=true] .tick,.daymark.done) i::before{border-color:transparent}
+.line.skip .tick i{background:linear-gradient(var(--g1),var(--g1)) center/8px var(--mark) no-repeat}
+.daymark.skip i{background:linear-gradient(var(--g1),var(--g1)) center/10px var(--mark) no-repeat}
+.daymark.open i::before{border:var(--mark) dashed var(--ink)}
+.daymark:is(.off,.ahead) i{background:var(--g2)}
+.daymark:is(.off,.ahead) i::before{display:none}
+.daymark.off:not(:disabled) i{background:none}
+.daymark.off:not(:disabled) i::before{display:block;border-color:var(--g3)}
+/* no two by the same hand */
+.seven>:nth-child(2n) i::after{rotate:26deg}
+.seven>:nth-child(3n) i::after{rotate:-18deg}
+.seven>:nth-child(5n) i::after{rotate:48deg}
+.did{padding-left:24px;position:relative}
+.did::before{inset:0 auto 0 0;width:18px;height:18px;margin:auto;--p:1;animation:paint .2s ease-out}
+@keyframes paint{from{--p:0}}
+
+/* sheets lie flat; what is in hand has a stroke down its side */
+.card,.seg,.seg button,.modal{border-radius:0}
+.card.now{position:relative;box-shadow:none}
+.card.now::before{content:"";position:absolute;inset:0 auto 0 -2px;width:7px;background:var(--ink);mask:var(--stroke-down) 0 0/100% 100%}
+.modal{box-shadow:none}
+.modal::backdrop{background:var(--g1);opacity:.75}
+[data-theme=dark] .modal::backdrop{background:var(--g3)}
+.nowdot,.slot .nowdot{width:24px}
+.nowdot::before,.stack>.card.now>.sh.in::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--red)}
+.stack>.card.now>.sh.in::before{position:absolute;left:18px;top:16px}
+
+/* the chosen one is underlined */
+.seg button{position:relative;color:var(--g1)}
+.seg button[aria-pressed=true],.seg button[aria-selected=true],.card:not(.now) .seg button[aria-pressed=true]{background:none;box-shadow:none;color:var(--ink)}
+.seg button[aria-pressed=true]::after,.seg button[aria-selected=true]::after,.nav a[aria-current]:not(.mid)::after,.rail a[aria-current]::after,.nav::before,.bar i{content:"";height:7px;background:var(--ink);mask:var(--stroke) 0 0/100% 100%}
+.seg button::after{position:absolute;left:12%;right:12%;bottom:0}
+.seg.days button::after{left:4px;right:4px}
+.nav{position:relative;border:0}
+.nav::before{position:absolute;inset:-3px 0 auto;height:5px;background:var(--g3)}
+.nav a{position:relative}
+.nav a[aria-current]:not(.mid)::after{position:absolute;bottom:6px;width:30px}
+.bar i{border-radius:0;height:9px;background:var(--g3)}
+.bar i.on{background:var(--ink)}
+
+/* the logo */
+.logo{fill:var(--ink)}
+.name .logo{width:28px;height:28px;margin-right:12px;vertical-align:bottom}
+h1 .logo{width:20px;height:20px;margin-right:8px;vertical-align:bottom}
+
+/* nothing left */
+.empty .enso{width:88px;margin-bottom:var(--space-4)}
+.review .empty{position:relative;padding-top:124px}
+.review .empty::before{--cut:var(--enso-big);inset:16px auto auto 28px;width:88px;height:88px;--p:1;animation:paint .5s ease-out}
+
+.line .whole{gap:0;justify-content:flex-start;align-items:flex-start}
+@media (min-width:1024px){
+  .page .whole>.enso{margin:var(--space-7) 0 0 -6px}
+  .page .head.pic .caught{position:relative;right:auto;bottom:auto;width:180px;margin:var(--space-7) 0 0 -6px}
+  .rail a[aria-current=page]{position:relative;background:none;clip-path:none}
+  .rail a[aria-current]::after{position:absolute;left:var(--space-4);right:var(--space-4);bottom:2px}
+  .page h1 .logo{display:none}
+  .page .review .empty{padding-top:108px}
+  .page .review .empty::before{inset:0 auto auto 0}
+}
+@media (prefers-reduced-motion:reduce){
+  .wipe,.mark,.mark circle,.caught svg+svg circle,:is(.tick,.daymark) i::after{transition:none}
+  .caught .here,.did::before,.review .empty::before{animation:none}
+}

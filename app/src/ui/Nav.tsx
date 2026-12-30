@@ -1,5 +1,7 @@
+import { leave } from '../lib/github.ts'
 import { sync, useStore } from '../lib/store.ts'
 import { Icon, type IconName } from './icons.tsx'
+import { Logo } from './Enso.tsx'
 
 export type Dest = 'capture' | 'inbox' | 'lists' | 'habits' | 'notes'
 const DESTS: Dest[] = ['capture', 'inbox', 'lists', 'habits', 'notes']
@@ -103,7 +105,10 @@ export function Nav({ at, waiting }: { at: Dest | null; waiting: Waiting }) {
 export function Rail({ at, waiting, habits }: { at: Dest | null; waiting: Waiting; habits: string }) {
   return (
     <nav className="rail" aria-label="Main">
-      <div className="name">mcos</div>
+      <div className="name">
+        <Logo />
+        mcos
+      </div>
       {DESTS.map(d => (
         <a
           key={d}
@@ -118,7 +123,7 @@ export function Rail({ at, waiting, habits }: { at: Dest | null; waiting: Waitin
       ))}
       <div className="out">
         <RailSync />
-        <a href="#/settings">settings</a>
+        <button onClick={leave}>sign out</button>
       </div>
     </nav>
   )

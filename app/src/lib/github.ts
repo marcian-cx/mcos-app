@@ -31,6 +31,11 @@ export function signOut() {
   localStorage.removeItem(KEY)
 }
 
+export function leave() {
+  signOut()
+  location.reload()
+}
+
 function save(data: { access_token?: string; refresh_token?: string; expires_in?: number }) {
   if (!data.access_token) throw new AuthError('no token')
   const auth: Auth = { token: data.access_token }

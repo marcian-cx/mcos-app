@@ -1,17 +1,21 @@
 import { useState } from 'react'
+import { leave } from '../lib/github.ts'
 
 // The tutorial lives at /how/. Opening it marks it seen; so does "not now".
 const KEY = 'mcos.how'
 
-export function HowLink() {
+/** `out`: with the way out beside it, for phones; a wide screen has it on the rail. */
+export function HowLink({ out = false }: { out?: boolean }) {
   return (
-    <span style={{ display: 'flex', gap: 'var(--space-2)' }}>
+    <span className="ways" style={{ display: 'flex', gap: 'var(--space-2)' }}>
       <a className="tap" href="/how/">
         <span className="box">how it works</span>
       </a>
-      <a className="tap" href="#/settings">
-        <span className="box">settings</span>
-      </a>
+      {out && (
+        <button className="tap" onClick={leave}>
+          <span className="box">sign out</span>
+        </button>
+      )}
     </span>
   )
 }

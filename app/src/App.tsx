@@ -10,13 +10,12 @@ import { Lists, type Shown } from './screens/Lists.tsx'
 import { Manage } from './screens/Manage.tsx'
 import { Notes } from './screens/Notes.tsx'
 import { Review } from './screens/Review.tsx'
-import { Settings } from './screens/Settings.tsx'
 import { SignIn } from './screens/SignIn.tsx'
 import { Nav, Rail, SyncButton, type Dest } from './ui/Nav.tsx'
 import { Toast } from './ui/Toast.tsx'
 
-type Route = 'capture' | 'inbox' | 'lists' | 'habits' | 'manage' | 'review' | 'notes' | 'settings'
-const ROUTES: Route[] = ['capture', 'inbox', 'lists', 'habits', 'manage', 'review', 'notes', 'settings']
+type Route = 'capture' | 'inbox' | 'lists' | 'habits' | 'manage' | 'review' | 'notes'
+const ROUTES: Route[] = ['capture', 'inbox', 'lists', 'habits', 'manage', 'review', 'notes']
 
 function readHash(): Route {
   const r = location.hash.replace(/^#\/?/, '').split('?')[0] as Route
@@ -74,8 +73,8 @@ export function App({ signInFailed }: { signInFailed: boolean }) {
   const day = today()
   const due = dueToday(data, day)
   const habitsLabel = `${due.filter(h => tickedToday(data, h, day)).length} of ${due.filter(h => !skipped(data, h, day)).length}`
-  const at: Dest | null =
-    route === 'settings' ? null : route === 'manage' ? 'habits' : route === 'review' ? 'lists' : route
+  const at: Dest =
+    route === 'manage' ? 'habits' : route === 'review' ? 'lists' : route
   const focused = route === 'review'
   const go = (r: Route) => (location.hash = `#/${r}`)
 
@@ -84,7 +83,6 @@ export function App({ signInFailed }: { signInFailed: boolean }) {
   else if (route === 'habits') screen = <Habits desk={desk} />
   else if (route === 'manage') screen = <Manage />
   else if (route === 'notes') screen = <Notes />
-  else if (route === 'settings') screen = <Settings />
   else if (route === 'inbox') screen = <Inbox />
   else if (route === 'lists') screen = <Lists list={list} go={setList} />
   else screen = <Capture />

@@ -24,7 +24,7 @@ import { useStore } from '../lib/store.ts'
 import { Day } from '../ui/Day.tsx'
 import { Hold } from '../ui/Hold.tsx'
 import { Marks } from '../ui/Marks.tsx'
-import { Pillar } from '../ui/Pillar.tsx'
+import { Day as Enso } from '../ui/Enso.tsx'
 import { Week, WeekNav } from '../ui/Week.tsx'
 
 // A routine and a standalone habit are the same row. The routine's tick takes
@@ -265,7 +265,7 @@ export function Habits({ desk }: { desk: boolean }) {
               <span className="big">{done}</span>
               <span className="m">of {asked.length} today</span>
             </div>
-            <Pillar total={asked.length} done={done} w={desk ? 84 : 46} h={desk ? 300 : 140} />
+            <Enso total={asked.length} done={done} w={desk ? 84 : 46} />
           </div>
         </div>
         <div className="stack">

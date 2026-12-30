@@ -6,7 +6,9 @@ export function Notes() {
   return (
     <>
       <div className="head">
-        <h1 className="m">notes</h1>
+        <div className="top">
+          <h1 className="m">notes</h1>
+        </div>
       </div>
       <textarea
         className="notes"

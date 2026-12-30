@@ -2,6 +2,7 @@ import { HowCard, HowLink } from '../ui/How.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { capture, uncapture } from '../lib/actions.ts'
 import type { Task } from '../lib/model.ts'
+import { Logo } from '../ui/Enso.tsx'
 
 // The page opens here, cursor in the field. Nothing at the top on purpose.
 export function Capture() {
@@ -54,8 +55,11 @@ export function Capture() {
     <>
       <div className="head">
         <div className="top">
-          <h1 className="m">capture</h1>
-          <HowLink />
+          <h1 className="m">
+            <Logo />
+            capture
+          </h1>
+          <HowLink out />
         </div>
       </div>
       <HowCard />

@@ -1,5 +1,6 @@
 import { signIn } from '../lib/github.ts'
 import { HowLink } from '../ui/How.tsx'
+import { Logo } from '../ui/Enso.tsx'
 
 // First launch only: sign in with GitHub, as the old mcos did.
 export function SignIn({ failed }: { failed: boolean }) {
@@ -7,7 +8,10 @@ export function SignIn({ failed }: { failed: boolean }) {
     <div className="scroll">
       <div className="head">
         <div className="top">
-          <h1 className="m">mcos</h1>
+          <h1 className="m">
+            <Logo />
+            mcos
+          </h1>
           <HowLink />
         </div>
       </div>

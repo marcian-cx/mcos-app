@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { inList } from '../lib/derive.ts'
 import { useStore } from '../lib/store.ts'
 import { OpenTask } from '../ui/OpenTask.tsx'
-import { Stones } from '../ui/Stones.tsx'
+import { Caught } from '../ui/Enso.tsx'
 
 export function Inbox() {
   const data = useStore(s => s.view)
@@ -14,12 +14,14 @@ export function Inbox() {
   return (
     <div className="scroll">
       <div className="head pic">
-        <h1 className="m">inbox</h1>
+        <div className="top">
+          <h1 className="m">inbox</h1>
+        </div>
         <div className="num">
           <span className="big">{items.length}</span>
           <span className="m">to sort</span>
         </div>
-        {open && <Stones id={open.id} />}
+        <Caught id={open?.id} n={items.length} />
       </div>
       {items.length === 0 ? (
         <div className="empty">

@@ -11,5 +11,5 @@
 @font-face{font-family:'DM Mono';font-weight:400;font-style:normal;font-display:swap;src:url('fonts/DMMono-400.woff2') format('woff2')}
 @font-face{font-family:'DM Mono';font-weight:500;font-style:normal;font-display:swap;src:url('fonts/DMMono-500.woff2') format('woff2')}
 /* MCOS additions: sync counts, in is red, out is blue. Ghost is paper that is still to come. */
-:root, [data-theme="light"] {--in:#c4352b;--out:#2f5fd0;--ghost:#e4dbc8}
+:root, [data-theme="light"] {--in:#c4352b;--out:#2f5fd0;--ghost:#e4dbc8;--space-16:64px}
 [data-theme="dark"] {--in:#ef6b5f;--out:#6f9cf5;--ghost:#262119}

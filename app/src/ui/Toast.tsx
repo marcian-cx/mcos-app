@@ -7,7 +7,7 @@ export function Toast() {
     <div className="toast" role="status" aria-live="polite">
       {t && (
         <>
-          <span className="m">{t.message}</span>
+          <span key={t.key} className={t.message.startsWith('done') ? 'm did' : 'm'}>{t.message}</span>
           <button className="tap" onClick={undoToast}>
             <span className="box">undo</span>
           </button>

@@ -1,5 +1,0 @@
-import './styles/tokens.css'
-import './styles/bundle.css'
-import './styles/app.css'
-import './styles/cut.css'
-export { App } from './App.tsx'
