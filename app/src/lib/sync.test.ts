@@ -234,3 +234,37 @@ test('notes written while a conflict is being parked reach a branch', async () =
     assert.ok(safe() || main()['notes.md'] === text, `lost after ${turns}, then sync`)
   }
 })
+
+// A version from before stats existed pulls past data/stats.md without reading it, and its copy is then opened by this one.
+const OLDER = '# stats\n\n- 2026-12-01 · shop / instagram: followers 10\n'
+const beforeStats = async (changes: number) => {
+  onMain({ 'stats.md': OLDER, 'sources.json': '{"on":true,"list":[]}\n' })
+  await sync()
+  await new Promise(r => setTimeout(r))
+  const copy = structuredClone(kept.get('mcos.copy')) as { view: Data; changes: number; knows?: number }
+  delete copy.view.stats
+  delete copy.view.sources
+  delete copy.knows
+  kept.set('mcos.copy', { ...copy, changes })
+  await load()
+}
+const counted = () => dispatch({ type: 'count', day: '2026-12-22', numbers: { 'shop / instagram / followers': 12 } })
+
+test('a copy saved before stats existed gets them on opening, and a count keeps the history', async () => {
+  await beforeStats(0)
+  await sync()
+  assert.equal(file('stats.md'), OLDER)
+  assert.equal(current().sources?.on, true)
+  counted()
+  await sync()
+  assert.match(main()['stats.md'], /2026-12-01.*followers 10\n.*2026-12-22.*followers 12/)
+})
+
+test('a copy saved before stats existed, with changes waiting, never drops the history on main', async () => {
+  await beforeStats(1)
+  tick('walk')
+  counted()
+  await sync()
+  assert.match(main()['stats.md'], /2026-12-01.*followers 10\n.*2026-12-22.*followers 12/)
+  assert.equal(current().sources?.on, true)
+})

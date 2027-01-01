@@ -1,12 +1,13 @@
 import '../styles/tasks.css'
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { inList } from '../lib/derive.ts'
 import { useStore } from '../lib/store.ts'
 import { Loose } from '../ui/Enso.tsx'
 import { Head } from '../ui/Head.tsx'
 import { OpenTask } from '../ui/OpenTask.tsx'
 
-export function Inbox() {
+// The first of the lists: what was caught and has no place yet, the oldest in hand.
+export function Inbox({ sub, under }: { sub?: ReactNode; under?: ReactNode }) {
   const data = useStore(s => s.view)
   const items = inList(data, 'inbox').sort((a, b) => a.added.localeCompare(b.added))
   const [chosen, setChosen] = useState<string | null>(null)
@@ -20,9 +21,11 @@ export function Inbox() {
   }, [chosen])
 
   return (
-    <div className="scroll">
+    <>
       <Head
         name="inbox"
+        sub={sub}
+        under={under}
         n={items.length}
         cap="to sort"
         short="to sort"
@@ -44,6 +47,6 @@ export function Inbox() {
           </section>
         )}
       </div>
-    </div>
+    </>
   )
 }

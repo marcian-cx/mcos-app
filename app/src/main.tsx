@@ -4,6 +4,7 @@ import './styles/brush.css'
 import './styles/page.css'
 import { App } from './App.tsx'
 import { finishSignIn } from './lib/github.ts'
+import { countWhenOpen } from './lib/count.ts'
 import { load, pullOnOpen } from './lib/store.ts'
 import { marks } from './ui/Enso.tsx'
 
@@ -58,6 +59,6 @@ async function start() {
       <App signInFailed={failed} />
     </StrictMode>,
   )
-  pullOnOpen()
+  pullOnOpen().then(countWhenOpen)
 }
 start()

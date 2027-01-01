@@ -1,4 +1,4 @@
-/* The pages for tasks and for writing: lists, inbox, capture, notes, sign-in. Layout comes from page.css. */
+/* The pages for tasks and for writing: dashboard, lists, inbox, notes, sign-in. Layout comes from page.css. */
 
 /* a small link in a line of text, with room for a finger */
 .reach{display:inline-block;padding:12px 6px;margin:-12px -6px;color:var(--ink);line-height:20px}
@@ -69,59 +69,40 @@
 }
 @media (min-width:1024px){.held{width:224px}.stl-pic>.held{margin-left:-4px}}
 
-/* capture: one page to write on. Its height is what the keyboard leaves, so what is small there is small by that height */
-.writing{flex:1;min-height:0;container:writing/size}
-.paper{box-sizing:border-box;height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) auto;gap:var(--space-4);padding:calc(var(--space-13) + env(safe-area-inset-top)) calc(var(--edge) + env(safe-area-inset-right)) var(--space-2) calc(var(--edge) + env(safe-area-inset-left))}
-.paper h1,.signin-page h1{font-size:34px;line-height:40px;font-weight:300}
-.paper p{margin:0}
-.paper>.top{position:relative;grid-column:1/-1;min-height:212px;margin-bottom:var(--space-3)}
-.paper .held{position:absolute;right:0;bottom:0}
+/* the dashboard: a project at a time, then the day's numbers */
+.held .pale{fill:var(--g3)}
 .ways{display:flex;gap:var(--space-5);font-size:13px;line-height:20px}
-.paper form{display:contents}
+.signin-page h1{font-size:34px;line-height:40px;font-weight:300}
 .sheet{display:block;width:100%;cursor:text}
-.paper .sheet{grid-column:1/-1;overflow:hidden auto;font-size:20px;line-height:28px;font-weight:300}
-.paper .grow{min-height:100%}
-.paper .pb{grid-area:3/2;align-self:end}
-.paper :is(.added,.offer){grid-area:3/1;margin:0;align-self:end;min-width:0}
-.added .reach{margin-left:var(--space-2)}
-.added .what{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .does{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-5)}
 .offer .tap{min-height:36px}
 .offer .ul{text-decoration:underline}
-@media (min-width:700px){
-  /* what is under the words follows them */
-  .paper{grid-template-rows:auto fit-content(50%) auto auto;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--space-7)}
-  .paper .sheet{font-size:28px;line-height:40px}
-  .paper .grow{min-height:200px}
-  .paper .pb{grid-area:3/1;justify-self:start}
-  .paper :is(.added,.offer){grid-area:4/1;margin-top:var(--space-4)}
-  .paper>.top{min-height:288px}
-}
+.offer p{margin:0}
+.dash .ends{flex-wrap:wrap;align-items:flex-end;gap:var(--space-5) var(--space-7)}
+.projects{overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.projects button{flex:none;white-space:nowrap}
+.stats .sum{display:flex;align-items:baseline;gap:var(--space-3);margin-bottom:var(--space-3)}
+.stats .sum b{font-size:44px;line-height:48px;font-weight:200;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat{display:grid;grid-template-columns:minmax(84px,1.5fr) minmax(24px,1fr) 52px 56px;align-items:center;gap:var(--space-3);min-height:40px;border-top:1px solid var(--g3);font-variant-numeric:tabular-nums}
+.stat>.m,.stat>.v{text-align:right}
+.stats .metrics{gap:0 var(--space-5);margin:0 0 var(--space-3);overflow-x:auto;scrollbar-width:none}
+.stats .metrics button{flex:none;min-width:0;padding:0;white-space:nowrap}
+.apart{margin-top:var(--space-7)}
+.apart h3{margin:0 0 var(--space-2);font-size:15px;line-height:24px;font-weight:400;color:var(--g1)}
+.trail{display:block;width:100%;height:20px;fill:none;stroke:var(--g2);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;overflow:visible}
+.trail polyline{vector-effect:non-scaling-stroke}
+.glance{display:flex;flex-wrap:wrap;gap:0 var(--space-6);margin:calc(-1*var(--space-4)) 0 calc(-1*var(--space-3));padding:0;min-height:var(--tap-min);align-items:center;border:0;background:none;color:inherit;font:inherit;font-size:15px;line-height:28px;text-align:left;cursor:pointer}
+.glance b{font-weight:500;font-variant-numeric:tabular-nums}
+.stats{scroll-margin-top:84px}
+@media (max-width:699px){.dash{gap:var(--space-8)}}
+@media (min-width:700px){.stats .metrics{flex-wrap:wrap;overflow:visible}.glance{display:none}.dash .col{gap:var(--space-8)}}
+@media (max-width:1023px){.projects{margin-inline:0;padding-inline:var(--edge)}}
 @media (min-width:1024px){
-  .writing{display:contents}
-  .paper{grid-area:1/1/-1/-1;height:auto;grid-template-columns:subgrid;grid-template-rows:auto auto 1fr;gap:var(--space-7) normal;padding:0}
-  .paper>.top{grid-area:1/1/-1/2;min-height:0;margin:0}
-  .paper .held{position:relative;display:block;margin:var(--space-7) 0 0 -4px}
-  .paper .sheet{grid-area:1/2;overflow:visible}
-  .paper .pb{grid-area:2/2}
-  .paper :is(.added,.offer){grid-area:3/2;align-self:start}
-  .paper .out{display:none}
-}
-/* with the keyboard up the head draws in to one line, as a settled head does */
-@container writing (max-height:520px){
-  .paper{padding-top:calc(8px + env(safe-area-inset-top));grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) auto;align-content:stretch;gap:var(--space-2)}
-  .paper .sheet{font-size:20px;line-height:28px}
-  .paper .grow{min-height:100%}
-  .paper .pb{grid-area:3/2}
-  .paper .added{grid-area:3/1;margin:0}
-  .paper>.top{min-height:40px}
-  .paper h1{font-size:28px}
-  .paper :is(.ways,.offer){display:none}
-  .paper .held{width:36px;right:96px;bottom:2px}
-  .paper .held svg{stroke:var(--g3);stroke-width:3}
-  .paper .held svg+svg{stroke:none}
-  .paper .held svg+svg circle{stroke:var(--ink);stroke-width:5}
-  .paper .held svg+svg .here{stroke:var(--red)}
+  .dash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-13) var(--space-14);align-items:start}
+  .dash>.all{grid-column:1/-1}
+  .dash .col{display:flex;flex-direction:column}
+  .dash .out{display:none}
+  .projects{flex-wrap:wrap;gap:var(--space-1) var(--space-5);overflow:visible}
 }
 
 /* notes */

@@ -1,0 +1,24 @@
+/* capture: a sheet over any page. On a phone it stands on the keyboard; from a tablet up, in the upper middle of the window */
+.capture{position:fixed;inset:auto 0 var(--lift,0);width:100%;max-width:none;max-height:calc(100dvh - var(--lift,0px) - var(--space-13));margin:0;padding:0;border:0;border-top:1px solid var(--ink);background:var(--bg);color:var(--ink);overflow:hidden auto;overscroll-behavior:contain}
+.capture::backdrop{background:var(--g2);opacity:.6}
+[data-theme=dark] .capture::backdrop{background:var(--g3)}
+.capture form{display:flex;flex-direction:column;gap:var(--space-5);padding:var(--space-7) calc(var(--space-6) + env(safe-area-inset-right)) calc(var(--space-4) + env(safe-area-inset-bottom)) calc(var(--space-6) + env(safe-area-inset-left))}
+.capture .sheet{font-size:20px;line-height:28px;font-weight:300}
+.capture .grow{min-height:84px}
+.capture .into{display:flex;align-items:center;gap:var(--space-3)}
+.capture .held{width:36px;flex:none}
+.capture .held svg{stroke-width:5}
+.capture .held svg+svg circle{r:13px}
+.capture .held svg+svg .here{r:20px}
+.capture .pb{margin-left:auto}
+.capture[open]{animation:cap-up .25s cubic-bezier(.2,.7,.3,1)}
+.capture[open]::backdrop{animation:cap-in .25s ease-out}
+@keyframes cap-up{from{transform:translateY(100%)}}
+@keyframes cap-in{from{opacity:0}}
+@media (min-width:700px){
+  .capture{inset:16dvh 0 auto;margin:0 auto;width:min(560px,100vw - 2*var(--space-14));border:0;animation-name:cap-rise!important}
+  .capture form{padding:var(--space-8)}
+  .capture .grow{min-height:112px}
+  @keyframes cap-rise{from{opacity:0;transform:translateY(8px)}}
+}
+@media (prefers-reduced-motion:reduce){.capture[open],.capture[open]::backdrop{animation:none}}

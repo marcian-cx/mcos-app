@@ -1,12 +1,10 @@
-import { leave } from '../lib/github.ts'
 import { sync, useStore } from '../lib/store.ts'
 import { Icon, type IconName } from './icons.tsx'
+import { openCapture } from './Capture.tsx'
 import { Logo } from './Enso.tsx'
 
-export type Dest = 'capture' | 'inbox' | 'lists' | 'habits' | 'notes'
-const DESTS: Dest[] = ['capture', 'inbox', 'lists', 'habits', 'notes']
-// On the phone, capture is the raised button in the middle.
-const PHONE: Dest[] = ['inbox', 'lists', 'capture', 'habits', 'notes']
+export type Dest = 'dashboard' | 'lists' | 'habits' | 'notes'
+const DESTS: Dest[] = ['dashboard', 'lists', 'habits', 'notes']
 
 // Commits waiting to come in (down, left) and changes waiting to go up (up, right).
 function useSync() {
@@ -73,36 +71,29 @@ function Place({ name, n = 0 }: { name: IconName; n?: number }) {
   )
 }
 
-export type Waiting = { inbox: number; lists: number }
+/** `inbox`: how many wait to be sorted. That is the one number that asks for something. */
+const named = (d: Dest, inbox: number) => (d === 'lists' && inbox ? `lists, ${inbox} to sort` : d)
 
-function named(d: Dest, waiting: Waiting): string {
-  if (d === 'inbox') return `inbox, ${waiting.inbox} to sort`
-  if (d === 'lists') return `lists, ${waiting.lists} ${waiting.lists === 1 ? 'task' : 'tasks'}`
-  return d
-}
-
-const tasksAt = (d: Dest, waiting: Waiting) => (d === 'inbox' || d === 'lists' ? waiting[d] : 0)
-
-export function Nav({ at, waiting }: { at: Dest | null; waiting: Waiting }) {
+// On the phone, capture is the raised button in the middle. It opens over the page you are on.
+export function Nav({ at, inbox }: { at: Dest | null; inbox: number }) {
   const link = (d: Dest) => (
-    <a
-      key={d}
-      className={d === 'capture' ? 'mid' : undefined}
-      href={`#/${d}`}
-      aria-current={d === at ? 'page' : undefined}
-      aria-label={named(d, waiting)}
-    >
-      <Place name={d} n={tasksAt(d, waiting)} />
+    <a key={d} href={`#/${d}`} aria-current={d === at ? 'page' : undefined} aria-label={named(d, inbox)}>
+      <Place name={d} n={d === 'lists' ? inbox : 0} />
     </a>
   )
   return (
     <nav className="nav" aria-label="Main">
-      {PHONE.map(link)}
+      {DESTS.slice(0, 2).map(link)}
+      <button className="mid" aria-label="capture" onClick={openCapture}>
+        <Place name="capture" />
+      </button>
+      {DESTS.slice(2).map(link)}
     </nav>
   )
 }
 
-export function Rail({ at, waiting, habits }: { at: Dest | null; waiting: Waiting; habits: string }) {
+export function Rail({ at, inbox, next, habits }: { at: Dest | null; inbox: number; next: number; habits: string }) {
+  const counts: Record<Dest, string | number> = { dashboard: next || '', lists: inbox || '', habits, notes: '' }
   return (
     <nav className="rail" aria-label="Main">
       <div className="name">
@@ -110,20 +101,19 @@ export function Rail({ at, waiting, habits }: { at: Dest | null; waiting: Waitin
         mcos
       </div>
       {DESTS.map(d => (
-        <a
-          key={d}
-          href={`#/${d}`}
-          aria-current={d === at ? 'page' : undefined}
-          aria-label={tasksAt(d, waiting) ? named(d, waiting) : undefined}
-        >
+        <a key={d} href={`#/${d}`} aria-current={d === at ? 'page' : undefined} aria-label={named(d, inbox)}>
           <Icon name={d} />
           <span className="to">{d}</span>
-          <span className="c">{d === 'habits' ? habits : tasksAt(d, waiting) || ''}</span>
+          <span className="c">{counts[d]}</span>
         </a>
       ))}
+      <button className="catch" onClick={openCapture} aria-keyshortcuts="c">
+        <span className="pb">capture</span>
+        <kbd className="c">c</kbd>
+      </button>
       <div className="out">
         <RailSync />
-        <button onClick={leave}>sign out</button>
+        <a href="#/settings">settings</a>
       </div>
     </nav>
   )

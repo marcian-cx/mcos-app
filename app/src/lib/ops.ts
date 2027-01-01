@@ -3,6 +3,10 @@
 
 import { type Data, type Habit, type List, type Step, type Task, label, skipOf, taskId } from './model.ts'
 
+import { today } from './dates.ts'
+import type { Sources } from './sources.ts'
+import { count } from './stats.ts'
+
 export type Op =
   | { type: 'add'; task: Task }
   | { type: 'restore'; task: Task } // undo of done or delete
@@ -20,6 +24,8 @@ export type Op =
   | { type: 'ticks'; habits: string[]; day: string; on: boolean }
   | { type: 'review'; day: string }
   | { type: 'notes'; text: string }
+  | { type: 'count'; day: string; numbers: Record<string, number>; keep?: boolean } // the day's numbers; keep: what is there stands
+  | { type: 'sources'; sources: Sources }
   | { type: 'addHabit'; habit: Habit; at?: number }
   | { type: 'removeHabit'; name: string }
   | { type: 'setHabits'; habits: Habit[] }
@@ -158,6 +164,10 @@ export function apply(data: Data, op: Op): Data {
       return { ...data, habits: data.habits.filter(h => h.name !== op.name && h.parent !== op.name) }
     case 'setHabits':
       return { ...data, habits: op.habits }
+    case 'count':
+      return { ...data, stats: count(data.stats ?? {}, op.day, op.numbers, today(), op.keep) }
+    case 'sources':
+      return { ...data, sources: op.sources }
     case 'notes':
       return { ...data, notes: op.text }
     case 'review':

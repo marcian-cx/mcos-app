@@ -4,23 +4,27 @@ import { today } from './lib/dates.ts'
 import { count, dueToday, skipped, tickedToday } from './lib/derive.ts'
 import { signIn, signedIn } from './lib/github.ts'
 import { dismissParked, useStore } from './lib/store.ts'
-import { Capture } from './screens/Capture.tsx'
+import { Dashboard } from './screens/Dashboard.tsx'
 import { Habits } from './screens/Habits.tsx'
-import { Inbox } from './screens/Inbox.tsx'
 import { Lists, type Shown } from './screens/Lists.tsx'
 import { Manage } from './screens/Manage.tsx'
 import { Notes } from './screens/Notes.tsx'
 import { Review } from './screens/Review.tsx'
+import { Settings } from './screens/Settings.tsx'
 import { SignIn } from './screens/SignIn.tsx'
+import { Capture, openCapture } from './ui/Capture.tsx'
 import { Nav, Rail, SyncButton, type Dest } from './ui/Nav.tsx'
 import { Toast } from './ui/Toast.tsx'
 
-type Route = 'capture' | 'inbox' | 'lists' | 'habits' | 'manage' | 'review' | 'notes'
-const ROUTES: Route[] = ['capture', 'inbox', 'lists', 'habits', 'manage', 'review', 'notes']
+type Route = 'dashboard' | 'lists' | 'habits' | 'manage' | 'review' | 'notes' | 'settings'
+const ROUTES: Route[] = ['dashboard', 'lists', 'habits', 'manage', 'review', 'notes', 'settings']
 
+// #/inbox is the first of the lists. #/capture, the icon's shortcut, opens capture over the dashboard.
+const here = () => location.hash.replace(/^#\/?/, '').split('?')[0]
 function readHash(): Route {
-  const r = location.hash.replace(/^#\/?/, '').split('?')[0] as Route
-  return ROUTES.includes(r) ? r : 'capture'
+  const r = here()
+  if (r === 'inbox') return 'lists'
+  return ROUTES.includes(r as Route) ? (r as Route) : 'dashboard'
 }
 
 function useMedia(q: string): boolean {
@@ -53,7 +57,8 @@ function useKeyboard(): boolean {
 
 export function App({ signInFailed }: { signInFailed: boolean }) {
   const [route, setRoute] = useState<Route>(readHash)
-  const [list, setList] = useState<Shown>('next')
+  const [list, setList] = useState<Shown>('inbox')
+  const [project, setProject] = useState<string | null>(null)
   const desk = useMedia('(min-width: 1024px)')
   const tablet = useMedia('(min-width: 700px) and (max-width: 1023px)')
   const keyboard = useKeyboard()
@@ -62,7 +67,15 @@ export function App({ signInFailed }: { signInFailed: boolean }) {
   const parked = useStore(s => s.parked)
 
   useEffect(() => {
-    const f = () => setRoute(readHash())
+    const f = () => {
+      if (here() === 'inbox') setList('inbox')
+      if (here() === 'capture') {
+        history.replaceState(null, '', '#/dashboard')
+        openCapture()
+      }
+      setRoute(readHash())
+    }
+    f()
     addEventListener('hashchange', f)
     return () => removeEventListener('hashchange', f)
   }, [])
@@ -71,12 +84,11 @@ export function App({ signInFailed }: { signInFailed: boolean }) {
     return <SignIn failed={signInFailed} />
 
   const inbox = count(data, 'inbox')
-  const waiting = { inbox, lists: count(data, 'next') + count(data, 'waiting') + count(data, 'someday') }
   const day = today()
   const due = dueToday(data, day)
   const habitsLabel = `${due.filter(h => tickedToday(data, h, day)).length} of ${due.filter(h => !skipped(data, h, day)).length}`
-  const at: Dest =
-    route === 'manage' ? 'habits' : route === 'review' ? 'lists' : route
+  const at: Dest | null =
+    route === 'manage' ? 'habits' : route === 'review' ? 'lists' : route === 'settings' ? null : route
   const focused = route === 'review'
   const go = (r: Route) => (location.hash = `#/${r}`)
 
@@ -85,13 +97,13 @@ export function App({ signInFailed }: { signInFailed: boolean }) {
   else if (route === 'habits') screen = <Habits desk={desk} tablet={tablet} />
   else if (route === 'manage') screen = <Manage tablet={tablet} />
   else if (route === 'notes') screen = <Notes />
-  else if (route === 'inbox') screen = <Inbox />
+  else if (route === 'settings') screen = <Settings />
   else if (route === 'lists') screen = <Lists list={list} go={setList} desk={desk} />
-  else screen = <Capture />
+  else screen = <Dashboard project={project} go={setProject} desk={desk} />
 
   return (
     <div className="app">
-      {desk && <Rail at={at} waiting={waiting} habits={habitsLabel} />}
+      {desk && <Rail at={at} inbox={inbox} next={count(data, 'next')} habits={habitsLabel} />}
       <main className="screen" key={route}>
         <div className="page">{screen}</div>
         {!desk && !focused && <SyncButton />}
@@ -122,9 +134,10 @@ export function App({ signInFailed }: { signInFailed: boolean }) {
             </div>
           )}
           <Toast />
-          {!desk && !focused && !keyboard && <Nav at={at} waiting={waiting} />}
+          {!desk && !focused && !keyboard && <Nav at={at} inbox={inbox} />}
         </div>
       </main>
+      <Capture />
     </div>
   )
 }

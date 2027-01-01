@@ -1,26 +1,25 @@
 import { useState } from 'react'
-import { leave } from '../lib/github.ts'
 
 // The tutorial lives at /how/. Opening it marks it seen; so does "not now".
 const KEY = 'mcos.how'
 
-/** `out`: with the way out beside it, for phones; a wide screen has it on the rail. */
-export function HowLink({ out = false }: { out?: boolean }) {
+/** `settings`: with the way there beside it, for phones; a wide screen has it on the rail. */
+export function HowLink({ settings = false }: { settings?: boolean }) {
   return (
     <span className="ways">
       <a className="ul reach" href="/how/">
         how it works
       </a>
-      {out && (
-        <button className="ul reach out" onClick={leave}>
-          sign out
-        </button>
+      {settings && (
+        <a className="ul reach out" href="#/settings">
+          settings
+        </a>
       )}
     </span>
   )
 }
 
-// Offered once per device, on capture, until watched or waved off.
+// Offered once per device, on the dashboard, until watched or waved off.
 export function HowCard() {
   const [seen, setSeen] = useState(() => localStorage.getItem(KEY) === 'seen')
   if (seen) return null

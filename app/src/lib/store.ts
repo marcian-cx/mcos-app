@@ -12,6 +12,7 @@ import { AuthError, ConflictError, commit, head, incoming, readFiles, signedIn }
 import { merge } from './merge.ts'
 import {
   type Data,
+  FILES,
   type FileName,
   type Files,
   emptyData,
@@ -20,6 +21,7 @@ import {
   serializeData,
 } from './model.ts'
 import { type Op, apply } from './ops.ts'
+import { joinStats, parseStats, serializeStats } from './stats.ts'
 
 export type Status = 'idle' | 'syncing' | 'offline' | 'signedout' | 'error' | 'parked'
 
@@ -29,6 +31,7 @@ interface Saved {
   changes: number // since the last sync
   noted: boolean // the notes are already in that count: writing is one change, not one a letter
   cache: Record<string, string>
+  knows?: number // how many of FILES it has read: fewer in a copy an older version checked out
 }
 
 interface State extends Saved {
@@ -49,15 +52,15 @@ function setState(patch: Partial<State>) {
 }
 
 function persist() {
-  const { view, head, changes, noted, cache } = state
-  return set(IDB_KEY, { view, head, changes, noted, cache } satisfies Saved)
+  const { view, head, changes, noted, cache, knows } = state
+  return set(IDB_KEY, { view, head, changes, noted, cache, knows } satisfies Saved)
 }
 
 export async function load() {
   const saved = (await get(IDB_KEY)) as Saved | undefined
   // A copy saved before notes existed: forget its place, so sync checks everything out again.
   if (saved && saved.view.notes === undefined && !saved.changes) saved.head = null
-  setState({ ...(saved ?? {}), status: signedIn() ? 'idle' : 'signedout' })
+  setState({ knows: undefined, ...(saved ?? {}), status: signedIn() ? 'idle' : 'signedout' })
 }
 
 export function showLocal(view: Data) {
@@ -72,6 +75,8 @@ export function useStore<T>(pick: (s: State) => T): T {
   )
 }
 
+export const getState = () => state
+
 export function current(): Data {
   return state.view
 }
@@ -79,7 +84,9 @@ export function current(): Data {
 export function dispatch(...ops: Op[]) {
   let { changes, noted } = state
   for (const op of ops) {
-    if (op.type !== 'notes') changes++
+    // The day's numbers only see to it that there is something to send.
+    if (op.type === 'count') changes = state.status === 'syncing' ? changes + 1 : Math.max(changes, 1)
+    else if (op.type !== 'notes') changes++
     else if (!noted) {
       changes++
       noted = true
@@ -110,6 +117,15 @@ export async function sync(retried = false): Promise<void> {
       // Check in. If main moved since the last pull, merge file by file; a file
       // changed on both sides sends this device's changes to a new branch.
       const remote = await head()
+      if (state.knows !== FILES.length) {
+        // An older version checked this copy out without the stats: read them now, or a count here would replace them.
+        const { files } = await readFiles(remote, state.cache)
+        const { stats, sources } = parseFiles(files, today())
+        const view = { ...state.view }
+        if (stats) view.stats = parseStats(joinStats(serializeStats(view.stats ?? {}), serializeStats(stats)))
+        if (sources) view.sources ??= sources
+        setState({ view, knows: FILES.length })
+      }
       if (state.head && remote !== state.head) {
         const base = await readFiles(state.head, state.cache)
         const theirs = await readFiles(remote, { ...state.cache, ...base.shas })
@@ -158,9 +174,9 @@ export async function sync(retried = false): Promise<void> {
     } else {
       // Check out: take the latest.
       const remote = await head()
-      if (remote !== state.head) {
+      if (remote !== state.head || state.knows !== FILES.length) {
         const { files, shas } = await readFiles(remote, state.cache)
-        if (state.changes === 0) setState({ view: parseFiles(files, today()), head: remote, cache: shas })
+        if (state.changes === 0) setState({ view: parseFiles(files, today()), head: remote, cache: shas, knows: FILES.length })
       }
     }
     await persist()
@@ -186,13 +202,13 @@ async function check() {
 // Opening the app checks out the latest, unless this device has changes to push.
 // After that it looks for incoming commits when it comes back into view and
 // every five minutes while it's open.
-export function pullOnOpen() {
-  if (state.changes === 0) sync()
-  else check()
+export function pullOnOpen(): Promise<void> {
+  const first = state.changes === 0 ? sync() : check()
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') check()
   })
   setInterval(() => {
     if (document.visibilityState === 'visible') check()
   }, 5 * 60_000)
+  return first
 }

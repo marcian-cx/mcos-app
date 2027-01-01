@@ -2,6 +2,8 @@
 // the habit log, the review dates and the notes. Everything lives in the repo's data/ folder.
 
 import { DAY_NAMES, EVERY_DAY } from './dates.ts'
+import { type Sources, parseSources, serializeSources } from './sources.ts'
+import { type Stats, parseStats, serializeStats } from './stats.ts'
 
 export type List = 'inbox' | 'next' | 'waiting' | 'someday'
 export const LISTS: List[] = ['inbox', 'next', 'waiting', 'someday']
@@ -51,6 +53,8 @@ export interface Data {
   habits: Habit[]
   ticks: Record<string, string[]> // day -> habit names; a skipped one is "name (skipped)"
   reviews: string[]
+  stats?: Stats // daily numbers; missing until something is counted
+  sources?: Sources // where they come from; missing until stats are turned on
   notes?: string // missing in a copy saved before notes existed: not checked out yet, not empty
 }
 
@@ -64,6 +68,8 @@ export const FILES = [
   'habit-log.md',
   'reviews.md',
   'notes.md',
+  'stats.md',
+  'sources.json',
 ] as const
 export type FileName = (typeof FILES)[number]
 export type Files = Partial<Record<FileName, string>>
@@ -307,6 +313,8 @@ export function parseFiles(files: Files, fallback: string): Data {
     ticks: parseLog(files['habit-log.md'] ?? ''),
     reviews: parseReviews(files['reviews.md'] ?? ''),
     notes: parseNotes(files['notes.md'] ?? ''),
+    ...(files['stats.md'] !== undefined && { stats: parseStats(files['stats.md']) }),
+    ...(files['sources.json'] !== undefined && { sources: parseSources(files['sources.json']) }),
   }
 }
 
@@ -321,5 +329,7 @@ export function serializeData(d: Data): Files {
     'habit-log.md': serializeLog(d.ticks),
     'reviews.md': serializeReviews(d.reviews),
     ...(d.notes !== undefined && { 'notes.md': serializeNotes(d.notes) }),
+    ...(d.stats && { 'stats.md': serializeStats(d.stats) }),
+    ...(d.sources && { 'sources.json': serializeSources(d.sources) }),
   }
 }

@@ -1,8 +1,10 @@
 // Both sides changed: this device since its last pull, and main meanwhile.
 // Each file is one side's or the other's. Only a file both changed, and
-// changed differently, is a conflict.
+// changed differently, is a conflict. The daily numbers never are: both sides'
+// counts are kept.
 
 import { FILES, type FileName, type Files, parseFiles, serializeData } from './model.ts'
+import { joinStats } from './stats.ts'
 
 export interface Merge {
   mine: Files // what this device changed since base
@@ -24,7 +26,8 @@ export function merge(base: Files, device: Files, main: Files, day: string): Mer
     const there = main[name] ?? ''
     if (here === was || here === rewritten[name]) continue
     mine[name] = here
-    if (there !== was && there !== here) conflicts.push(name)
+    if (there !== was && there !== here && name === 'stats.md') merged[name] = joinStats(here, there)
+    else if (there !== was && there !== here) conflicts.push(name)
     else merged[name] = here
   }
   return { mine, merged, conflicts }

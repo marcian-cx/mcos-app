@@ -16,6 +16,10 @@ import {
   weekKept,
   weekMark,
 } from './derive.ts'
+import { merge } from './merge.ts'
+import { type Stats, accounts, count, parseStats, serializeStats } from './stats.ts'
+import { KINDS, curl, leaks, pick } from './sources.ts'
+import { fit } from '../../api/call.ts'
 import { emptyData, parseFiles, serializeData, type Data, type Habit } from './model.ts'
 import { apply } from './ops.ts'
 import { addDays, parseTime, showTime, weekOf, weekSpan } from './dates.ts'
@@ -236,6 +240,100 @@ test('the note round-trips as written, title aside', () => {
   for (const text of ['', 'one line', '# my own title\n\n- a\n  - b', '\n  indented after a blank line', '# notes'])
     assert.equal(parseFiles({ 'notes.md': serializeData({ ...emptyData(), notes: text })['notes.md'] }, TODAY).notes, text)
   assert.equal(parseFiles({ 'notes.md': 'no title, typed by hand\n' }, TODAY).notes, 'no title, typed by hand')
+})
+
+test('stats: a day a line, there and back, and the older form still reads', () => {
+  const md = '# stats\n\n- 2026-12-01 · shop / instagram: followers 1000, views 8000 · shop / x: views 40\n- 2026-12-10 · shop / instagram: followers 1030\n- 2026-12-12 · shop / instagram: followers 1010, views 7000 · shop / site: visitors 90, open rate 41.5\n'
+  const stats = parseStats(md)
+  assert.equal(serializeStats(stats), md)
+  assert.equal(serializeData(parseFiles({ 'stats.md': md }, TODAY))['stats.md'], md)
+  assert.equal('stats.md' in serializeData(parseFiles({}, TODAY)), false)
+  assert.equal(parseFiles({}, TODAY).sources, undefined)
+  assert.equal(serializeStats(parseStats('- 2026-12-01 · shop / instagram 1000')), '# stats\n\n- 2026-12-01 · shop / instagram: followers 1000\n')
+  const [shop] = accounts(stats)
+  assert.deepEqual(shop.metrics, ['followers', 'views'])
+  // a week back, or the last count before it; a day a place was not counted is passed over
+  assert.deepEqual(shop.by.followers, [{ name: 'instagram', now: 1010, change: 10, trail: [1000, 1030, 1010] }])
+  assert.deepEqual(shop.by.views.map(s => [s.name, s.now]), [['instagram', 7000], ['x', 40]])
+  assert.deepEqual(shop.apart.map(p => [p.name, p.stats.map(s => s.name)]), [['site', ['visitors', 'open rate']]])
+})
+
+test('stats: two devices that both counted never conflict', () => {
+  const was = '# stats\n\n- 2026-12-01 · a / x: views 1\n'
+  const here = `${was}- 2026-12-02 · a / x: views 2\n`
+  const there = `${was}- 2026-12-02 · a / instagram: views 9\n`
+  const { merged, conflicts } = merge({ 'stats.md': was }, { 'stats.md': here }, { 'stats.md': there }, TODAY)
+  assert.deepEqual(conflicts, [])
+  assert.equal(merged['stats.md'], `${was}- 2026-12-02 · a / instagram: views 9 · a / x: views 2\n`)
+})
+
+test('stats: old days thin out to one a week, and a look back leaves what is there', () => {
+  let s: Stats = {}
+  for (let n = 120; n >= 0; n--) s = count(s, addDays('2026-12-21', -n), { 'a / x / views': n }, '2026-12-21')
+  const old = Object.keys(s).filter(d => d < addDays('2026-12-21', -90))
+  assert.equal(Object.keys(s).length - old.length, 91)
+  assert.ok(old.length >= 4 && old.length <= 6)
+  assert.deepEqual(count({ '2026-12-01': { a: 1 } }, '2026-12-01', { a: 5, b: 2 }, '2026-12-21', true)['2026-12-01'], { a: 1, b: 2 })
+})
+
+test('a call pasted as curl, and the numbers picked out of its answer', () => {
+  const c = curl(`curl -X POST 'https://api.example.com/v1/q?a=1' \\\n  -H "Authorization: Bearer {{key}}" -H 'Content-Type: application/json' \\\n  --data '{"q": "it\\u0027s"}'`)
+  assert.deepEqual(c, { url: 'https://api.example.com/v1/q?a=1', method: 'POST', headers: { Authorization: 'Bearer {{key}}', 'Content-Type': 'application/json' }, body: '{"q": "it\\u0027s"}' })
+  assert.deepEqual(curl('example.com/stats'), { url: 'https://example.com/stats', method: 'GET', headers: {} })
+  assert.throws(() => curl('curl -X DELETE https://example.com'))
+  const j = { data: [{ name: 'views', v: 3 }, { name: 'likes', v: '4' }], n: { count: 7 } }
+  assert.equal(pick(j, 'n.count'), 7)
+  assert.equal(pick(j, 'data[1].v'), 4)
+  assert.equal(pick(j, 'data[name=views].v'), 3)
+  assert.equal(pick(j, 'data[].v'), 7)
+  assert.equal(pick(j, 'data[].name'), null)
+  assert.equal(leaks("curl -H 'Authorization: Bearer abcdef1234567890' https://x.com"), true)
+  for (const bare of ["-H 'Authorization: abcdef1234567890'", "-H 'X-Auth: abcdef1234567890'", "-H 'Cookie: session=abcdef1234567890'", '?sig=abcdef1234567890', `-d '{"password":"abcdef1234567890"}'`]) assert.equal(leaks(bare), true, bare)
+  assert.equal(leaks("curl -H 'Authorization: {{key}}' 'https://x.com/sessions?author=somebodyelse&design=abcdefghijklmn'"), false)
+  assert.equal(leaks("curl -H 'Authorization: Bearer {{key}}' -H 'Content-Type: application/json' https://x.com?key={{key}}"), false)
+})
+
+test('each ready-made source reads its own answers', async () => {
+  const run = async (kind: string, answers: [RegExp, unknown][], w = {}, past = false) => {
+    const asked: string[] = []
+    const get = async (c: { url: string; body?: string }) => {
+      asked.push(c.url + (c.body ?? ''))
+      const a = answers.find(([r]) => r.test(c.url + (c.body ?? '')))
+      if (!a) throw new Error(`no answer for ${c.url}`)
+      return a[1]
+    }
+    return { out: await KINDS[kind].read({ key: 'k', day: '2026-12-21', past, get, with: w }), asked }
+  }
+  const total = (name: string, value: number) => ({ name, total_value: { value } })
+  assert.deepEqual((await run('buffer', [
+    [/aggregated/, { data: { aggregatedPostMetrics: { metrics: [{ type: 'impressions', value: 90 }, { type: 'reactions', value: 4 }, { type: 'postCount', value: 3 }, { type: 'engagementRate', value: 1.5 }] } } }],
+    [/channels\(/, { data: { channels: [{ id: 'c', name: 'me', service: 'twitter' }] } }],
+    [/organizations/, { data: { account: { organizations: [{ id: 'o' }] } } }],
+  ])).out, { x: { views: 90, likes: 4, posts: 3, 'engagement rate': 1.5 } })
+  await assert.rejects(run('buffer', [[/./, { errors: [{ message: 'no scope' }] }]]), /no scope/)
+  const ig: [RegExp, unknown][] = [[/insights/, { data: [total('views', 800), total('saves', 5)] }], [/me\?/, { user_id: '9', followers_count: 12 }]]
+  assert.deepEqual((await run('instagram', ig)).out, { instagram: { followers: 12, views: 800, saves: 5 } })
+  assert.deepEqual((await run('instagram', ig, {}, true)).out, { instagram: { views: 800, saves: 5 } })
+  const since = new URL((await run('instagram', ig, {}, true)).asked[1]).searchParams
+  assert.equal(Number(since.get('until')) - Number(since.get('since')), 30 * 86400)
+  assert.deepEqual((await run('threads', [[/followers_count/, { data: [total('followers_count', 7)] }], [/views/, { data: [{ name: 'views', values: [{ value: 2 }, { value: 3 }] }, total('replies', 1)] }]])).out, { threads: { followers: 7, views: 5, comments: 1 } })
+  const yt: [RegExp, unknown][] = [
+    [/channels/, { items: [{ statistics: { subscriberCount: '88' }, contentDetails: { relatedPlaylists: { uploads: 'UU' } } }] }],
+    [/playlistItems/, { nextPageToken: 'n', items: [{ contentDetails: { videoId: 'a', videoPublishedAt: '2026-12-20T00:00:00Z' } }, { contentDetails: { videoId: 'b', videoPublishedAt: '2026-01-01T00:00:00Z' } }] }],
+    [/videos\?.*id=a&/, { items: [{ statistics: { viewCount: '10', likeCount: '2' } }] }],
+  ]
+  const noEnd = async () => run('youtube', [...yt.slice(0, 1), [/pageToken/, { items: [] }], ...yt.slice(1)], { channel: '@me' })
+  assert.deepEqual((await noEnd()).out, { youtube: { followers: 88, views: 10, likes: 2, comments: 0, posts: 1 } })
+  assert.deepEqual((await run('kit', [[/growth/, { stats: { subscribers: 40, new_subscribers: 6, cancellations: 1 } }], [/email/, { stats: { open_rate: 51.5, click_rate: 3 } }]])).out, { email: { subscribers: 40, 'new subscribers': 6, unsubscribes: 1, 'open rate': 51.5, 'click rate': 3 } })
+  assert.deepEqual((await run('posthog', [[/HogQL/, { results: [[20, 55, 4]] }]], { project: '1', events: 'signed_up' })).out, { site: { visitors: 20, 'pageviews': 55, 'signed up': 4 } })
+  await assert.rejects(run('posthog', [], { project: '1', events: "x') or 1=1" }))
+  assert.deepEqual((await run('own', [[/^https:\/\/a\.com\/\?k=k$/, { n: 3 }]], { curl: 'https://a.com/?k={{key}}', numbers: 'Followers = n', place: 'shop' })).out, { shop: { followers: 3 } })
+})
+
+test('only public https addresses are called', () => {
+  for (const ok of ['https://api.kit.com/v4/account', 'https://us.posthog.com/api']) assert.ok(fit(ok), ok)
+  for (const no of ['http://api.kit.com', 'https://127.0.0.1/', 'https://localhost/', 'https://[::1]/', 'https://2130706433/', 'https://0x7f.1/', 'https://db.internal/', 'https://a.com:8080/', 'https://me:pw@a.com/', 'file:///etc/passwd', 'x'])
+    assert.equal(fit(no), null, no)
 })
 
 test("a sub habit's note and steps are edited, and the file keeps them", () => {

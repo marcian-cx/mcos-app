@@ -1,0 +1,25 @@
+/* settings: what the dashboard counts */
+.settings .col{display:flex;flex-direction:column;gap:var(--space-8);min-width:0}
+.settings p{margin:0;max-width:44ch}
+.settings .gh{align-items:center}
+.settings .gh .seg{gap:var(--space-5);margin:0}
+.settings .gh .seg button{min-width:0;padding:0}
+.settings .failed{color:var(--ink);font-weight:500;overflow-wrap:anywhere}
+.settings .smalls{margin:0;align-items:center}
+.settings .smalls .ul{display:inline-flex;align-items:center}
+.settings .open{margin:var(--space-2) 0;width:auto}
+.settings .open .field{width:100%;max-width:420px}
+.settings .actions .tap:disabled{opacity:.4}
+.srow{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-4);width:100%;min-height:44px;padding:10px 0;border:0;border-top:1px solid var(--g3);background:none;color:inherit;font:inherit;text-align:left;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+button.srow{cursor:pointer}
+.srow>:last-child{flex:none;text-align:right}
+.newsource{display:flex;flex-direction:column;gap:var(--space-4)}
+.newsource .gh{margin:0}
+.newsource .kinds{flex-wrap:wrap;gap:0 var(--space-5);margin:0;overflow:visible}
+.newsource .kinds button{flex:none;min-width:0;padding:0}
+.newsource .right{display:flex;justify-content:flex-end}
+.newsource ::placeholder{color:var(--g2);opacity:1}
+.field textarea{width:100%;box-sizing:border-box;margin:0;padding:10px 0;border:0;border-bottom:1px solid var(--g3);border-radius:0;background:transparent;outline:none;resize:vertical;font-size:13px;line-height:20px;overflow-wrap:anywhere}
+.field textarea:focus{border-bottom-color:var(--ink)}
+.newsource input{font-size:16px}
+@media (max-width:699px){.field textarea{font-size:16px;line-height:22px}}

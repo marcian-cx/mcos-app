@@ -39,11 +39,17 @@ body{overflow:hidden}
 .screen{height:100%}
 .phone .scroll{overflow:hidden}
 .phone .head{padding-top:52px}
-.phone .foot{position:relative}
+.phone .foot{position:relative;inset:auto}
+.nav a{cursor:default}
 .draft{flex:1;min-width:0;min-height:84px;font-size:20px;font-weight:300;line-height:28px;overflow-wrap:anywhere}
 .draft.ph{color:var(--g1)}
 .edit.fake{white-space:normal}
 .line2{height:44px;line-height:44px;border-bottom:1px solid var(--ink)}
+.over{position:absolute;inset:0;background:var(--g2);opacity:.6}
+.low{position:absolute;inset:auto 0 0}
+.catching{background:var(--bg);border-top:1px solid var(--ink);padding:24px 24px 12px}
+.catching .write{display:flex}
+.catching .into{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
 .kb{flex:none;background:var(--sel);padding:10px 6px 22px;display:grid;gap:8px}
 .kb div{display:flex;justify-content:center;gap:5px}
 .kb i{font-style:normal;flex:0 1 30px;height:38px;border-radius:var(--radius-inner);background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:15px}
@@ -103,6 +109,7 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)')
 
 /* ---------- the app, drawn from state ---------- */
 const PATHS = {
+  dashboard: 'M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
   capture: 'M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z',
   inbox: 'M22 12h-6l-2 3h-4l-2-3H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z',
   lists: 'M3 17l2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8',
@@ -140,7 +147,7 @@ const fresh = () => ({
     { id: 'poem', name: 'A poem', cue: 'at the desk', run: 11, log: 'kkkkkkkmmkkkkkkkkkkk' },
     { id: 'train', name: 'Training', cue: 'before lunch', run: 12, log: 'kkkkkmmkkkkkmkkkkkkk' },
   ],
-  draft: '', key: '', kb: false, added: null, toast: '', open: null, proj: null, changes: 0, busy: false,
+  draft: '', key: '', kb: false, toast: '', open: null, proj: null, changes: 0, busy: false,
   rev: { step: 1, i: 0, queue: [], next: '' },
 })
 const inList = l => S.tasks.filter(t => t.list === l).sort((a, b) => a.moved - b.moved)
@@ -164,16 +171,16 @@ function row(t) {
   return `<div class="line${old ? ' stale' : ''}" data-k="${t.id}"><button tabindex="-1" class="tick" data-t="tick-${t.id}" aria-pressed="false"><i></i></button><span class="tx" data-t="row-${t.id}">${t.text}</span>${meta}</div>`
 }
 const dayWeek = v => `<div class="seg l switch">${['day', 'week'].map(x => `<button tabindex="-1" data-t="${x}" aria-pressed="${x === v}">${x}</button>`).join('')}</div>`
+const listTabs = at => `<div class="seg l switch">${['inbox', 'waiting', 'someday'].map(l => `<button tabindex="-1" data-t="tab-${l}" aria-selected="${l === at}">${l} ${inList(l).length}</button>`).join('')}</div>`
+// Capture lies over whatever page is open.
+const sheet = () => `<div class="catching" data-k="field"><div class="write"><span class="caret"${S.draft ? ' style="visibility:hidden"' : ''}></span><div class="draft${S.draft ? '' : ' ph'}">${S.draft || 'write it down'}</div></div><div class="into"><span class="m">to the inbox</span><button tabindex="-1" class="pb" data-t="add">add</button></div></div>`
 const SCREENS = {
   mind: () => IDEAS.slice(0, S.shown).map(([id, t, x, y], i) => `<div class="thought" data-k="${id}" style="left:${x}px;top:${y * ($('phone').offsetHeight / 760)}px;animation-delay:-${i * 1.3}s">${t}</div>`).join(''),
-  capture: () => `<div class="head">${top('capture')}</div><div class="fill"></div>
-    ${S.added ? `<div class="card added" data-k="added-${S.added}"><div class="sh"><span>added</span><span class="box">undo</span></div><div>${text(S.added)}</div></div>` : ''}
-    <div class="card now capture write" data-k="field"><span class="caret"${S.draft ? ' style="visibility:hidden"' : ''}></span><div class="draft${S.draft ? '' : ' ph'}">${S.draft || 'write it down'}</div><button tabindex="-1" class="pb" data-t="add">add</button></div>`,
   inbox: () => {
     const all = inList('inbox'), [open, ...rest] = all
     return `<div class="scroll"><div class="head"><h2 class="m">inbox</h2>${num(all.length, 'to sort')}</div>` + (open
       ? `<div class="stack">${openCard(open)}${rest.length ? `<section class="card" data-k="unsorted"><div class="sh"><h3>unsorted</h3><span>${rest.length}</span></div>${rest.map(t => `<div class="rowbtn" data-k="${t.id}">${t.text}</div>`).join('')}</section>` : ''}</div>`
-      : `<div class="empty"><p>nothing to sort</p><p class="m">everything you caught has a place.</p></div>`) + '</div>'
+      : `<div class="empty"><p>nothing to sort</p><p class="m">everything you caught has a place.</p></div>`) + '</div>' + listTabs('inbox')
   },
   lists: () => {
     const all = inList(S.list), one = S.list === 'next' && all.find(t => t.today), rest = all.filter(t => t !== one)
@@ -183,9 +190,9 @@ const SCREENS = {
       const wrap = (ts, h) => ts.length || h ? `<section class="card" data-k="g-${p}${h ? '' : '-b'}">${h ? `<div class="sh in"><h3>${p}</h3><span>${g.length}</span></div>` : ''}${ts.map(row).join('')}</section>` : ''
       return i < 0 ? wrap(g, 1) : wrap(g.slice(0, i), 1) + openCard(g[i]) + wrap(g.slice(i + 1), 0)
     }).join('')
-    return `<div class="scroll"><div class="head">${top(S.list, '<span class="tap" data-t="review"><span class="box">review ›</span></span>')}${num(all.length, CAPTION[S.list])}</div>
+    return `<div class="scroll"><div class="head">${S.list === 'next' ? top('dashboard', `<span class="m">${inList('inbox').length ? inList('inbox').length + ' to sort ›' : ''}</span>`) : top(S.list, '<span class="tap" data-t="review"><span class="box">review ›</span></span>')}${num(all.length, CAPTION[S.list])}</div>
       <div class="stack">${one ? `<section class="card${S.open ? '' : ' now'}" data-k="one"><div class="sh in"><h3>today</h3></div>${row(one)}</section>` : ''}${cards}</div></div>
-      <div class="seg l switch">${['next', 'waiting', 'someday'].map(l => `<button tabindex="-1" data-t="tab-${l}" aria-selected="${l === S.list}">${l} ${inList(l).length}</button>`).join('')}</div>`
+      ${S.list === 'next' ? `<div class="seg l switch">${['all', ...PROJECTS.filter(p => all.some(t => t.project === p))].map(p => `<button tabindex="-1" aria-selected="${p === 'all'}">${p} ${p === 'all' ? all.length : all.filter(t => t.project === p).length}</button>`).join('')}</div>` : listTabs(S.list)}`
   },
   habits: () => {
     const on = S.habits.filter(h => h.on).length, miss = S.habits.filter(h => h.missed && !h.on), rest = S.habits.filter(h => !miss.includes(h))
@@ -219,12 +226,13 @@ const SCREENS = {
 }
 function foot() {
   if (S.route === 'mind' || S.route === 'rhythm') return ''
-  const at = S.route === 'week' ? 'habits' : S.route
-  const link = d => `<a data-t="${d}"${d === 'capture' ? ' class="mid"' : ''}${d === at ? ' aria-current="page"' : ''}><i class="place">${icon(d)}</i>${d === 'inbox' ? `<span>${inList('inbox').length}</span>` : ''}</a>`
+  const at = S.route === 'week' ? 'habits' : S.route === 'inbox' ? 'lists' : S.route === 'lists' && S.list === 'next' ? 'dashboard' : S.route
+  const link = d => `<a data-t="${d}"${d === 'capture' ? ' class="mid"' : ''}${d === at ? ' aria-current="page"' : ''}><i class="place">${icon(d)}</i>${d === 'lists' && inList('inbox').length ? `<span>${inList('inbox').length}</span>` : ''}</a>`
   const toast = `<div class="toast">${S.toast ? `<span class="m">${S.toast}</span><span class="tap" data-t="undo"><span class="box">undo</span></span>` : ''}</div>`
-  if (S.kb) return `<div class="kb">${['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map(r => `<div>${[...r].map(c => `<i class="${c === S.key ? 'hit' : ''}">${c}</i>`).join('')}</div>`).join('')}<div><i class="sp${S.key === ' ' ? ' hit' : ''}"></i></div></div>`
+  const nav = `<div class="foot">${toast}<nav class="nav">${['dashboard', 'lists', 'capture', 'habits', 'notes'].map(link).join('')}</nav></div>`
+  if (S.kb) return `${nav}<div class="over"></div><div class="low">${sheet()}<div class="kb">${['qwertyuiop', 'asdfghjkl', 'zxcvbnm'].map(r => `<div>${[...r].map(c => `<i class="${c === S.key ? 'hit' : ''}">${c}</i>`).join('')}</div>`).join('')}<div><i class="sp${S.key === ' ' ? ' hit' : ''}"></i></div></div></div>`
   const sync = `<button tabindex="-1" class="syncbtn" data-t="sync" aria-busy="${S.busy}">${S.changes && !S.busy ? `<span class="counts"><span class="out">${icon('up')}${S.changes}</span></span>` : ''}<i>${icon('sync')}</i></button>`
-  return `${S.route === 'review' ? '' : sync}<div class="foot">${toast}${S.route === 'review' ? '' : `<nav class="nav">${['inbox', 'lists', 'capture', 'habits', 'notes'].map(link).join('')}</nav>`}</div>`
+  return S.route === 'review' ? `<div class="foot">${toast}</div>` : sync + nav
 }
 const CELLS = [['head', 'holding'], ['inbox', 'caught'], ['next', 'you act'], ['waiting', 'they act'], ['someday', 'not yet'], ['done', 'finished']]
 const mapHTML = () => CELLS.map(([c, d]) => {
@@ -320,23 +328,24 @@ async function film({ wait, set, say, chap, tap, type, hide, settle }) {
   await say('Each one pulls at you until it is written down somewhere you trust.')
 
   await chap(1)
-  set(s => { s.route = 'capture'; s.kb = true; s.hot = 'inbox' })
-  await say('mcos opens ready to write. One thought, one line.')
+  set(s => { s.route = 'lists'; s.hot = 'inbox' })
+  await say('The round button is on every page. Tap it and write: one thought, one line.')
   const put = (s, d) => { s.draft = d }
   const grab = async (id, ms) => {
+    await tap('capture', s => { s.kb = true; s.toast = '' }, 250)
     await type(text(id), ms, put)
-    await tap('add', s => { s.draft = ''; s.added = id; s.head = s.head.filter(x => x !== id); s.tasks.push({ id, text: text(id), list: 'inbox', project: null, moved: s.day, touched: s.day }); s.changes++ }, 450)
+    await tap('add', s => { s.draft = ''; s.kb = false; s.toast = `caught · ${text(id)}`; s.head = s.head.filter(x => x !== id); s.tasks.push({ id, text: text(id), list: 'inbox', project: null, moved: s.day, touched: s.day }); s.changes++ }, 450)
   }
   await grab('roof', 48)
-  await say('Don\u2019t sort it. Don\u2019t tidy it. Catch the next one.')
+  await say('It lands in the inbox, and you are back where you were. Don\u2019t sort it yet.')
   await grab('sign', 30); await grab('chis', 26)
   await grab('sam', 22); await grab('pod', 22)
-  set(s => { s.kb = false }); hide()
+  set(s => { s.toast = '' }); hide()
   await say('Nothing left to hold.')
 
   await chap(2)
   await say('Later, sort. The oldest opens first and asks one question: what happens to this?')
-  await tap('inbox', s => { s.route = 'inbox' }, 900)
+  await tap('lists', s => { s.route = 'inbox' }, 900)
   const send = (id, l) => s => { Object.assign(task(s, id), { list: l, project: s.proj, moved: s.day, touched: s.day }); s.hot = l; s.toast = `sent to ${l}`; s.proj = null; s.changes++ }
   await say('You can act on it. Give it a project and send it to next.')
   await tap('p-house', s => { s.proj = 'house' }); await tap('to-next', send('roof', 'next'), 900)
@@ -353,8 +362,8 @@ async function film({ wait, set, say, chap, tap, type, hide, settle }) {
 
   await chap(3)
   set(s => { s.toast = '' })
-  await say('Next holds only what you can do now, grouped by project.')
-  await tap('lists', s => { s.route = 'lists'; s.hot = 'next' }, 900)
+  await say('The dashboard shows what you can do next, all of it or a project at a time.')
+  await tap('dashboard', s => { s.route = 'lists'; s.hot = 'next' }, 900)
   await say('Open one and make it today\u2019s one thing. It moves to the top.')
   await tap('row-roof', s => { s.open = 'roof' }, 900)
   await tap('today', s => { task(s, 'roof').today = true; s.open = null; s.toast = 'today\u2019s one thing'; s.changes++ }, 900)
@@ -365,7 +374,8 @@ async function film({ wait, set, say, chap, tap, type, hide, settle }) {
   await tap('tick-pr', s => { s.tasks = s.tasks.filter(t => t.id !== 'pr'); s.done.push('pr'); s.toast = `done · ${pr.text}`; s.changes++ }, 700)
   await tap('undo', s => { s.tasks.push({ ...pr }); s.done.pop(); s.toast = ''; s.hot = 'next'; s.changes++ }, 700)
   await say('Waiting shows how long each thing has sat. Past a week, the age stands out: time to chase.')
-  await tap('tab-waiting', s => { s.list = 'waiting'; s.hot = 'waiting' }, 900)
+  await tap('lists', s => { s.list = 'waiting'; s.route = 'inbox'; s.hot = 'inbox' }, 500)
+  await tap('tab-waiting', s => { s.route = 'lists'; s.list = 'waiting'; s.hot = 'waiting' }, 900)
   await say('Someday asks nothing of you. Old items fade until the weekly review.')
   await tap('tab-someday', s => { s.list = 'someday'; s.hot = 'someday' }, 900)
 
@@ -384,7 +394,7 @@ async function film({ wait, set, say, chap, tap, type, hide, settle }) {
 
   await chap(5)
   hide()
-  set(s => { s.route = 'lists'; s.list = 'next'; s.day = 6 })
+  set(s => { s.route = 'lists'; s.list = 'waiting'; s.day = 6 })
   await say('Six days later. Once a week, each old item has to earn its place again.')
   await tap('review', s => { s.route = 'review'; s.rev = { step: 1, i: 0, queue: ['paint', 'sign'], next: '' }; s.hot = 'waiting' }, 900)
   await say('One at a time, oldest first. Still waiting on it? Keep.')
@@ -399,7 +409,7 @@ async function film({ wait, set, say, chap, tap, type, hide, settle }) {
   await say('Last, any project with nothing in next. It has stalled, so give it a next step.')
   await type('Draft the salt poem', 42, (s, d) => { s.rev.next = d })
   await tap('keep', s => { s.tasks.push({ id: 'salt', text: 'Draft the salt poem', list: 'next', project: 'writing', moved: s.day, touched: s.day }); s.rev.step = 4; s.toast = ''; s.changes++ }, 900)
-  await tap('finish', s => { s.route = 'lists'; s.changes++ }, 900)
+  await tap('finish', s => { s.route = 'lists'; s.list = 'next'; s.changes++ }, 900)
 
   await chap(6)
   await say('Changes stay on this device until you sync. Blue counts what is waiting here.')

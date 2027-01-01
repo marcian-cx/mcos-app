@@ -123,7 +123,7 @@ export function marks() {
 }
 
 // A ring that holds things, a dot each: `at` says where, from the middle, in shares of its radius. Empty, it is painted whole.
-type Bead = { key: string; x: number; y: number; r: number; here?: boolean }
+type Bead = { key: string; x: number; y: number; r: number; here?: boolean; pale?: boolean }
 function Held({ size, beads, kind = '' }: { size: number; beads: Bead[]; kind?: string }) {
   const { r } = shape(size)
   return (
@@ -131,7 +131,7 @@ function Held({ size, beads, kind = '' }: { size: number; beads: Bead[]; kind?: 
       <Ring size={size} painted={beads.length ? 0 : 1} mark={false} />
       <svg viewBox={`0 0 ${size} ${size}`}>
         {beads.map(b => (
-          <circle key={b.key} className={b.here ? 'here' : undefined} r={b.r} style={{ transform: `translate(${size / 2 + b.x * r}px,${size / 2 + b.y * r}px)` }} />
+          <circle key={b.key} className={b.here ? 'here' : b.pale ? 'pale' : undefined} r={b.r} style={{ transform: `translate(${size / 2 + b.x * r}px,${size / 2 + b.y * r}px)` }} />
         ))}
       </svg>
     </span>
@@ -149,7 +149,7 @@ export function Loose({ id, n }: { id?: string; n: number }) {
 }
 
 /** A list: what was sorted has a place on the ring, laid round from where the brush lands, with a gap after each group. */
-export function Kept({ groups, here, kind }: { groups: string[][]; here?: string; kind: string }) {
+export function Kept({ groups, here, kind, pale }: { groups: string[][]; here?: string; kind: string; pale?: string[] }) {
   const slots = groups.reduce((n, g) => n + g.length, 0) + groups.length - 1
   const step = Math.min(15, 325 / Math.max(1, slots))
   const most = 90 * ((step * Math.PI) / 180) * 0.4
@@ -159,7 +159,7 @@ export function Kept({ groups, here, kind }: { groups: string[][]; here?: string
     return g.map(key => {
       const a = ((FROM + step * slot++) * Math.PI) / 180
       const first = key === here
-      return { key, x: Math.cos(a), y: Math.sin(a), here: first, r: first ? 14 : Math.min(8, most) }
+      return { key, x: Math.cos(a), y: Math.sin(a), here: first, pale: pale?.includes(key), r: first ? 14 : Math.min(8, most) }
     })
   })
   return <Held size={200} beads={beads} kind={kind} />

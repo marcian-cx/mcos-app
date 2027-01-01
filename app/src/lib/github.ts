@@ -99,6 +99,28 @@ async function ok(res: Response): Promise<any> {
   return res.json()
 }
 
+/** One call to somebody else's API, through api/call.ts, since most of them turn a browser away. */
+export async function call(c: { url: string; method?: string; headers?: Record<string, string>; body?: string }): Promise<unknown> {
+  const res = await fetch('/api/call', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}` },
+    body: JSON.stringify(c),
+  })
+  const r = (await res.json().catch(() => ({ error: `no answer (${res.status})` }))) as { error?: string; status: number; text: string }
+  if (r.error) throw new Error(r.error)
+  let j: any
+  try {
+    j = JSON.parse(r.text)
+  } catch {
+    throw new Error(`it answered ${r.status}, and not in JSON`)
+  }
+  if (r.status < 200 || r.status > 299) {
+    const said = [j?.error?.message, j?.errors?.[0]?.message, j?.errors?.[0], j?.detail, j?.message, j?.error].find(m => typeof m === 'string')
+    throw new Error(said ? `${r.status}: ${said}` : `it answered ${r.status}`)
+  }
+  return j
+}
+
 export async function head(): Promise<string> {
   const ref = await ok(await gh(`/git/ref/heads/${BRANCH}`))
   return ref.object.sha

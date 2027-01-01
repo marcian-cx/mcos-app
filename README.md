@@ -6,7 +6,7 @@ A small app for one person. It does three things:
 2. **Habits.** A short list, ticked once a day, with a run that survives a single miss.
 3. **Notes.** One free-form note, always there.
 
-Your data is Markdown in your own private GitHub repo. There is no other server and no account with anyone else. The app works offline and syncs when you tap sync.
+Your data is Markdown in your own private GitHub repo. There is no other server and no account with anyone else. The app works offline and syncs when you tap sync. If you turn on stats, it also asks the services you choose for your numbers.
 
 This repo is the app with no data in it. It is updated from the author's private copy, so please open an issue rather than a pull request.
 
@@ -25,6 +25,17 @@ You need a GitHub account and a free Vercel account.
    - Then choose **Install App**, and install it on your private repo only.
 4. **Connect them.** In `app/src/config.ts`, put your GitHub name, your repo's name and the client ID. In Vercel, add an environment variable `GITHUB_CLIENT_SECRET` with the secret. Never put the secret in the repo.
 5. **Deploy again**, open your address on your phone, and add it to the home screen.
+
+## Stats, if you want them
+
+Off until you turn them on, in settings. Then the dashboard shows daily numbers from the sources you add:
+
+- **Ready-made:** Buffer, Instagram, Threads, YouTube, Kit and PostHog. Each asks for a key and little else.
+- **Your own:** paste any API call as curl, with `{{key}}` where its key goes, and name the numbers in its JSON answer: `followers = data.count`, `likes = items[].likes` (adds them up), `views = data[name=views].value`.
+
+The app asks each source once a day, while it is open. Keys stay on the device you type them into and are never saved to your repo. Use keys that can only read. Calls pass through your own copy (`app/api/call.ts`), which serves only someone who can push to your repo.
+
+## Your data
 
 Your `data/` files appear the first time you sync. `data/README.md` explains their format, and you can edit them by hand.
 

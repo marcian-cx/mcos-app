@@ -49,7 +49,6 @@ function find(id: string): Task | undefined {
   return current().tasks.find(t => t.id === id)
 }
 
-// Capture shows its own undo on the "added" card, so it makes no toast.
 export function capture(text: string): Task | null {
   const clean = text.trim()
   if (!clean) return null
@@ -65,11 +64,8 @@ export function capture(text: string): Task | null {
     touched: day,
   }
   dispatch({ type: 'add', task })
+  show(`caught · ${clean.replace(/\s+/g, ' ')}`, [{ type: 'delete', id: task.id }])
   return task
-}
-
-export function uncapture(task: Task) {
-  dispatch({ type: 'delete', id: task.id })
 }
 
 export function move(id: string, list: List, project: string | null) {
