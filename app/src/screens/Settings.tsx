@@ -41,9 +41,11 @@ function OpenSource({ source, close }: { source: Source; close: () => void }) {
           className="tap"
           disabled={busy || (!key && !hasKey(source))}
           onClick={() => {
-            if (key) saveKey(source.id, key)
+            // listed without a key until now: its weeks gone by are asked for too
+            const first = !!key && !keyOf(source.id)
+            if (key) saveKey(source.id, key.trim())
             setKey('')
-            countToday(true)
+            countToday(true).then(() => first && lastOf(source.id)?.failed === undefined && lookBack(source))
           }}
         >
           <span className="pb s">{busy ? 'counting…' : 'count now'}</span>
