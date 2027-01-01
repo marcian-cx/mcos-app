@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/brush.css'
+import './styles/page.css'
 import { App } from './App.tsx'
 import { finishSignIn } from './lib/github.ts'
 import { load, pullOnOpen } from './lib/store.ts'

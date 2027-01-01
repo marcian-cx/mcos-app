@@ -21,7 +21,6 @@
 @keyframes land{from{transform:scale(0)}}
 .head.pic{position:relative}
 .head.pic .caught{position:absolute;right:24px;bottom:-4px;width:112px}
-.pic~.stack .nowdot{display:none}
 
 /* checked off: the ring becomes a small enso, in one stroke */
 .tick i,.tick[aria-pressed] i,.line .whole[aria-pressed] .tick i,.daymark[class] i{position:relative;border:0;background:none}
@@ -54,21 +53,19 @@
 .modal{box-shadow:none}
 .modal::backdrop{background:var(--g1);opacity:.75}
 [data-theme=dark] .modal::backdrop{background:var(--g3)}
-.nowdot,.slot .nowdot{width:24px}
-.nowdot::before,.stack>.card.now>.sh.in::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--red)}
-.stack>.card.now>.sh.in::before{position:absolute;left:18px;top:16px}
 
 /* the chosen one is underlined */
 .seg button{position:relative;color:var(--g1)}
 .seg button[aria-pressed=true],.seg button[aria-selected=true],.card:not(.now) .seg button[aria-pressed=true]{background:none;box-shadow:none;color:var(--ink)}
-.seg button[aria-pressed=true]::after,.seg button[aria-selected=true]::after,.nav a[aria-current]:not(.mid)::after,.rail a[aria-current]::after,.nav::before,.bar i{content:"";height:7px;background:var(--ink);mask:var(--stroke) 0 0/100% 100%}
+.seg button[aria-pressed=true]::after,.seg button[aria-selected=true]::after,.nav a[aria-current]:not(.mid)::after,.rail a[aria-current] .to::after{content:"";height:7px;background:var(--ink);mask:var(--stroke) 0 0/100% 100%}
 .seg button::after{position:absolute;left:12%;right:12%;bottom:0}
 .seg.days button::after{left:4px;right:4px}
 .nav{position:relative;border:0}
-.nav::before{position:absolute;inset:-3px 0 auto;height:5px;background:var(--g3)}
+/* dividers and progress are even lines: brush is for circles and marks */
+.nav::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:var(--g3)}
 .nav a{position:relative}
 .nav a[aria-current]:not(.mid)::after{position:absolute;bottom:6px;width:30px}
-.bar i{border-radius:0;height:9px;background:var(--g3)}
+.bar i{border-radius:0;height:3px;background:var(--g3)}
 .bar i.on{background:var(--ink)}
 
 /* the logo */
@@ -86,7 +83,8 @@ h1 .logo{width:20px;height:20px;margin-right:8px;vertical-align:bottom}
   .page .whole>.enso{margin:var(--space-7) 0 0 -6px}
   .page .head.pic .caught{position:relative;right:auto;bottom:auto;width:180px;margin:var(--space-7) 0 0 -6px}
   .rail a[aria-current=page]{position:relative;background:none;clip-path:none}
-  .rail a[aria-current]::after{position:absolute;left:var(--space-4);right:var(--space-4);bottom:2px}
+  .rail .to{position:relative}
+  .rail a[aria-current] .to::after{position:absolute;left:0;right:0;bottom:-7px}
   .page h1 .logo{display:none}
   .page .review .empty{padding-top:108px}
   .page .review .empty::before{inset:0 auto auto 0}

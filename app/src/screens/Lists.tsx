@@ -1,14 +1,22 @@
+import '../styles/tasks.css'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { done } from '../lib/actions.ts'
-import { today } from '../lib/dates.ts'
+import { shortDate, today } from '../lib/dates.ts'
 import { count, inList, isStale, staleAge, waitingAge, waitingLong } from '../lib/derive.ts'
 import type { List, Task } from '../lib/model.ts'
 import { useStore } from '../lib/store.ts'
 import { OpenTask } from '../ui/OpenTask.tsx'
-import { Nothing } from '../ui/Enso.tsx'
+import { Kept } from '../ui/Enso.tsx'
+import { Head } from '../ui/Head.tsx'
 
 type Shown = Exclude<List, 'inbox'>
 const SHOWN: Shown[] = ['next', 'waiting', 'someday']
+// What an empty list says under its 0.
+const EMPTY: Record<Shown, string> = {
+  next: 'nothing left to do.',
+  waiting: 'nothing is in other hands.',
+  someday: 'nothing put off for later.',
+}
 const CAPTION: Record<Shown, string> = { next: 'to do', waiting: 'waiting', someday: 'maybe' }
 
 // Checked off, then gone. The row stays a moment to show the check being drawn; leaving sooner finishes it at
@@ -61,7 +69,7 @@ function Switcher({ list, go }: { list: Shown; go: (l: Shown) => void }) {
   )
 }
 
-function ListBody({ list }: { list: Shown }) {
+function ListBody({ list, under }: { list: Shown; under?: ReactNode }) {
   const data = useStore(s => s.view)
   const [open, setOpen] = useState<string | null>(null)
   const items = inList(data, list)
@@ -76,72 +84,82 @@ function ListBody({ list }: { list: Shown }) {
   const loose = rest.filter(t => !t.project)
   if (loose.length) groups.push({ name: 'no project', tasks: loose })
 
-  const cards: ReactNode[] = []
-  if (todayTask) {
-    cards.push(
-      todayTask.id === open ? (
-        <OpenTask key="today" task={todayTask} projects={data.projects} onClose={() => setOpen(null)} />
+  // The one in hand opens where it stands, among the others.
+  const rows = (ts: Task[]) =>
+    ts.map(t =>
+      t.id === open ? (
+        <OpenTask key={t.id} task={t} projects={data.projects} onClose={() => setOpen(null)} />
       ) : (
-        <section key="today" className={openTask ? 'card' : 'card now'}>
-          <div className="sh in">
-            <h2>today</h2>
-          </div>
-          <Row task={todayTask} onOpen={() => setOpen(todayTask.id)} />
-        </section>
+        <Row key={t.id} task={t} onOpen={() => setOpen(t.id)} />
       ),
     )
+  const all = [
+    todayTask && (
+      <section key="today" className={openTask ? 'group' : 'group hand'}>
+        <div className="gh">
+          <h2>today</h2>
+        </div>
+        {rows([todayTask])}
+      </section>
+    ),
+    ...groups.map(g => (
+      <section key={g.name} className="group">
+        <div className="gh">
+          <h2>{g.name}</h2>
+          <span>{g.tasks.length}</span>
+        </div>
+        {rows(g.tasks)}
+      </section>
+    )),
+  ].filter(g => !!g)
+  // On a tablet the groups stand in two columns, in order. Which one each is in comes from how many tasks it holds, so
+  // opening a task never moves a group across.
+  const sizes = [...(todayTask ? [1] : []), ...groups.map(g => g.tasks.length)].map(n => n + 2)
+  const sum = (ns: number[]) => ns.reduce((a, n) => a + n, 0)
+  const cut = sizes.findIndex((n, i) => sum(sizes.slice(0, i)) + n / 2 >= sum(sizes) / 2)
+  const split = Math.max(1, cut)
+
+  const ring = {
+    groups: [...(todayTask ? [[todayTask.id]] : []), ...groups.map(g => g.tasks.map(t => t.id))],
+    here: todayTask?.id,
+    kind: list,
   }
-  for (const g of groups) {
-    const i = g.tasks.findIndex(t => t.id === open)
-    const before = i === -1 ? g.tasks : g.tasks.slice(0, i)
-    const after = i === -1 ? [] : g.tasks.slice(i + 1)
-    const rows = (ts: Task[]) => ts.map(t => <Row key={t.id} task={t} onOpen={() => setOpen(t.id)} />)
-    const headRow = (
-      <div className="sh in">
-        <h2>{g.name}</h2>
-        <span>{g.tasks.length}</span>
-      </div>
-    )
-    if (before.length || i === 0) {
-      cards.push(
-        <section key={g.name} className="card">
-          {headRow}
-          {rows(before)}
-        </section>,
-      )
-    }
-    if (i !== -1) {
-      cards.push(<OpenTask key={open} task={g.tasks[i]} projects={data.projects} onClose={() => setOpen(null)} />)
-      if (after.length)
-        cards.push(
-          <section key={`${g.name}-after`} className="card" aria-label={g.name}>
-            {rows(after)}
-          </section>,
-        )
-    }
-  }
+  const last = [...data.reviews].sort().pop()
 
   return (
     <>
-      <div className="head">
-        <div className="top">
-          <h1 className="m">{list}</h1>
-          <a className="tap" href="#/review">
-            <span className="box">review ›</span>
-          </a>
-        </div>
-        <div className="num">
-          <span className="big">{items.length}</span>
-          <span className="m">{CAPTION[list]}</span>
-        </div>
+      <Head
+        name={list}
+        sub={
+          <>
+            {last && `reviewed ${shortDate(last).replace(/^\w+ /, '')} · `}
+            <a className="ul reach" href="#/review">
+              review ›
+            </a>
+          </>
+        }
+        n={items.length}
+        cap={CAPTION[list]}
+        short={CAPTION[list]}
+        under={under}
+        pic={<Kept {...ring} />}
+        mini={<Kept {...ring} small />}
+      />
+      <div className="work lists">
+        {items.length ? (
+          <>
+            <div className="col">{all.slice(0, split)}</div>
+            {all.length > split && <div className="col">{all.slice(split)}</div>}
+          </>
+        ) : (
+          <p className="entry all">{EMPTY[list]}</p>
+        )}
       </div>
-      <div className="stack">{cards}</div>
-      {!items.length && <Nothing>{`nothing ${list === 'next' ? 'to do' : list === 'waiting' ? 'to wait for' : 'for someday'}`}</Nothing>}
     </>
   )
 }
 
-export function Lists({ list, go }: { list: Shown; go: (l: Shown) => void }) {
+export function Lists({ list, go, desk }: { list: Shown; go: (l: Shown) => void; desk: boolean }) {
   const start = useRef<{ x: number; y: number } | null>(null)
   const swipe = (dir: number) => {
     const i = SHOWN.indexOf(list) + dir
@@ -161,9 +179,9 @@ export function Lists({ list, go }: { list: Shown; go: (l: Shown) => void }) {
           start.current = null
         }}
       >
-        <ListBody list={list} />
+        <ListBody key={list} list={list} under={desk ? <Switcher list={list} go={go} /> : undefined} />
       </div>
-      <Switcher list={list} go={go} />
+      {!desk && <Switcher list={list} go={go} />}
     </>
   )
 }

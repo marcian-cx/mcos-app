@@ -105,7 +105,7 @@ function Rows<T>({
     <div ref={list}>
       {items.map((item, i) => (
         <div key={i} style={shift(i)}>
-          <div className={`subedit${drag?.from === i ? ' held' : ''}`}>
+          <div className={`subedit${drag?.from === i ? ' lifted' : ''}`}>
             <button
               type="button"
               className="grip"
@@ -307,7 +307,7 @@ export function EditHabit({
   const [start, setStart] = useState(habit.start ?? '')
   const total = kids.reduce((n, k) => n + (k.minutes ?? 0), 0)
   return (
-    <section className="card now newhabit" aria-label={`Edit ${habit.name}`}>
+    <section className="newhabit hand" aria-label={`Edit ${habit.name}`}>
       <label className="field">
         <span>name</span>
         <Name habit={habit} onRename={onRename} />

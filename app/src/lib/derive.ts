@@ -99,32 +99,36 @@ export function runText(n: number): string {
 }
 
 // The day as a timetable: habits with a start, in order, and the time between.
-// `now` is on the block or the gap the clock is in.
+// `now` is on the block or the gap the clock is in. A habit that starts before
+// the one ahead of it ends is `over` that one.
+export type Block = { kind: 'block'; habit: Habit; start: number; minutes: number; now: boolean; over: Block[] }
 export type Slot =
-  | { kind: 'block'; habit: Habit; start: number; minutes: number; now: boolean }
+  | Block
   | { kind: 'gap'; minutes: number; now: boolean } // now: the minutes left of it
-  | { kind: 'overlap'; minutes: number }
   | { kind: 'end' } // the clock is past the last block
 
 export function timetable(data: Data, habits: Habit[], clock: number): Slot[] {
   const blocks = habits
     .filter(h => h.start)
-    .map(habit => ({ kind: 'block' as const, habit, start: parseTime(habit.start!), minutes: minutes(data, habit), now: false }))
-    .sort((a, b) => a.start - b.start)
+    .map((habit): Block => ({ kind: 'block', habit, start: parseTime(habit.start!), minutes: minutes(data, habit), now: false, over: [] }))
+    .sort((a, b) => a.start - b.start || b.minutes - a.minutes)
   const at = blocks.filter(b => b.start <= clock && clock < b.start + b.minutes).pop()
   if (at) at.now = true
   const out: Slot[] = []
-  let end: number | null = null
+  let under: Block | null = null // the last block not over another
+  let end = 0
   for (const b of blocks) {
-    const from: number = end ?? clock
-    const now = !at && clock < b.start && (end === null || clock >= end)
-    if (now) out.push({ kind: 'gap', minutes: b.start - clock, now })
-    else if (end !== null && b.start > from) out.push({ kind: 'gap', minutes: b.start - from, now })
-    else if (end !== null && b.start < from) out.push({ kind: 'overlap', minutes: from - b.start })
-    out.push(b)
-    end = Math.max(end ?? 0, b.start + b.minutes)
+    if (under && b.start < end) under.over.push(b)
+    else {
+      const now = !at && clock < b.start && (!under || clock >= end)
+      if (now) out.push({ kind: 'gap', minutes: b.start - clock, now })
+      else if (under && b.start > end) out.push({ kind: 'gap', minutes: b.start - end, now })
+      out.push(b)
+      under = b
+    }
+    end = Math.max(end, b.start + b.minutes)
   }
-  if (end !== null && !at && clock >= end) out.push({ kind: 'end' })
+  if (under && !at && clock >= end) out.push({ kind: 'end' })
   return out
 }
 

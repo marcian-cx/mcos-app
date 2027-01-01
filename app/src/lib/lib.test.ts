@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  type Block,
   canEdit,
   duration,
   firstWeek,
@@ -214,15 +215,18 @@ test('start times round-trip and make a timetable', () => {
   const md = '# habits\n\n- work · 09:00 · 90m · daily\n- morning · on waking · 05:30 · daily\n  - journal · 20m\n  - training · 40m\n- calls · 10:00 · 15m · daily\n- read · daily\n'
   const d = parseFiles({ 'habits.md': md }, TODAY)
   assert.equal(serializeData(d)['habits.md'], md)
+  const name = (b: Block): string => b.habit.name + (b.now ? '*' : '') + (b.over.length ? `(${b.over.map(name)})` : '')
   const at = (t: string) =>
     timetable(d, d.habits.filter(h => !h.parent), parseTime(t)).map(s =>
-      s.kind === 'block' ? s.habit.name + (s.now ? '*' : '') : s.kind === 'end' ? 'end' : `${s.kind} ${s.minutes}${'now' in s && s.now ? '*' : ''}`,
+      s.kind === 'block' ? name(s) : s.kind === 'end' ? 'end' : `${s.kind} ${s.minutes}${s.now ? '*' : ''}`,
     )
-  assert.deepEqual(at('05:00'), ['gap 30*', 'morning', 'gap 150', 'work', 'overlap 30', 'calls'])
-  assert.deepEqual(at('06:29'), ['morning*', 'gap 150', 'work', 'overlap 30', 'calls'])
-  assert.deepEqual(at('08:50'), ['morning', 'gap 10*', 'work', 'overlap 30', 'calls'])
-  assert.deepEqual(at('10:05'), ['morning', 'gap 150', 'work', 'overlap 30', 'calls*'])
-  assert.deepEqual(at('10:30'), ['morning', 'gap 150', 'work', 'overlap 30', 'calls', 'end'])
+  // calls falls within work, so it is over it
+  assert.deepEqual(at('05:00'), ['gap 30*', 'morning', 'gap 150', 'work(calls)'])
+  assert.deepEqual(at('06:29'), ['morning*', 'gap 150', 'work(calls)'])
+  assert.deepEqual(at('08:50'), ['morning', 'gap 10*', 'work(calls)'])
+  assert.deepEqual(at('10:05'), ['morning', 'gap 150', 'work(calls*)'])
+  assert.deepEqual(at('10:20'), ['morning', 'gap 150', 'work*(calls)'])
+  assert.deepEqual(at('10:30'), ['morning', 'gap 150', 'work(calls)', 'end'])
   assert.deepEqual(['00:05', '05:30', '12:00', '21:00'].map(t => showTime(parseTime(t))), ['12:05 am', '5:30 am', '12 pm', '9 pm'])
   const cleared = apply(d, { type: 'editHabit', name: 'work', cue: null, start: '', minutes: 90, days: 127 })
   assert.equal('start' in cleared.habits[0], false)
@@ -327,4 +331,16 @@ test('a past day is judged by the sub habits the routine had then', () => {
   assert.equal(weekMark(d, study, '2026-12-22', '2026-12-24'), 'done')
   assert.equal(weekMark(d, study, '2026-12-23', '2026-12-24'), 'part')
   assert.equal(canEdit(d.habits[2], '2026-12-22', '2026-12-24'), false)
+})
+
+test('habits over another: two within it, and one that outlasts it', () => {
+  const md = '# habits\n\n- work · 09:00 · 300m · daily\n- lunch · 12:30 · 30m · daily\n- walk · 13:30 · 60m · daily\n- call · 14:10 · 10m · daily\n- admin · 15:00 · 30m · daily\n'
+  const d = parseFiles({ 'habits.md': md }, TODAY)
+  const slots = timetable(d, d.habits, parseTime('12:40'))
+  assert.deepEqual(slots.map(s => s.kind), ['block', 'gap', 'block'])
+  const [work, gap] = slots
+  assert.ok(work.kind === 'block' && gap.kind === 'gap')
+  assert.deepEqual(work.over.map(b => b.habit.name), ['lunch', 'walk', 'call'])
+  assert.deepEqual([work.now, work.over[0].now], [false, true]) // at lunch, not at work
+  assert.equal(gap.minutes, 30) // free from the end of the walk, not of work
 })

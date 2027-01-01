@@ -35,7 +35,8 @@ function DayHeads({ week }: { week: string[] }) {
   const data = useStore(s => s.view)
   const now = today()
   return (
-    <div className="seven heads" aria-hidden="true">
+    <div className="heads" aria-hidden="true">
+      <div className="seven">
       {week.map((d, i) => (
         <span key={d} className={d === now ? 'now' : ''}>
           <Stood day={d} data={data} />
@@ -43,6 +44,8 @@ function DayHeads({ week }: { week: string[] }) {
           <b>{parseDay(d).getDate()}</b>
         </span>
       ))}
+      </div>
+      <span className="runs">run</span>
     </div>
   )
 }
@@ -61,8 +64,8 @@ function Named({ habit, week }: { habit: Habit; week: string[] }) {
   return (
     <div className="named">
       <span>{habit.name}</span>
-      <span>
-        <span className="sr">run </span>
+      <span className="ran">
+        <span>run </span>
         {runText(run(data, habit, week[6] < now ? week[6] : now))}
       </span>
     </div>
@@ -131,9 +134,9 @@ function DayModal({ routine, day, onClose }: { routine: Habit; day: string; onCl
           >
             <i />
           </button>
-          <h2 className="tx st">{routine.name}</h2>
+          <h2 className="tx">{routine.name}</h2>
         </div>
-        <div className="kids">
+        <div>
           {kids.map(k => {
             const kidOn = tickedToday(data, k, day)
             const skip = skipped(data, k, day)
@@ -171,10 +174,10 @@ export function Week({ week }: { week: string[] }) {
   const data = useStore(s => s.view)
   const [at, setAt] = useState<{ routine: Habit; day: string } | null>(null)
   return (
-    <div className="stack byweek">
+    <div className="weekly">
       <DayHeads week={week} />
       {topLevel(data).map(h => (
-        <section key={h.name} className="card">
+        <section key={h.name}>
           <Named habit={h} week={week} />
           <Cells habit={h} week={week} onOpen={day => setAt({ routine: h, day })} />
         </section>

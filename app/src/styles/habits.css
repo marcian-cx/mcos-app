@@ -1,0 +1,182 @@
+/* Habits, edit habits, the weekly review, the bar at the bottom and the line above it. Over page.css. */
+
+/* ---- the day: times on the page's left edge, then one column of marks; the stroke has the space between them */
+.habits,.opened{--when:86px;--gut:16px}
+.day{gap:0}
+.slot{grid-template-columns:var(--when) minmax(0,1fr)}
+.slot .when{padding:12px 0 0;white-space:nowrap}
+.block,.opened .line,.opened .past{padding:0 0 0 var(--gut)}
+.block{position:relative;min-height:max(60px,calc(var(--min) * .65px))}
+.opened .tick:not(.l){margin:0 -3px 0 -13px}
+.slot.between{min-height:28px;padding-bottom:var(--space-2)}
+.slot.between>:last-child{padding-left:calc(var(--gut) + 28px)}
+.slot.now .when{color:var(--ink)}
+/* here: a stroke down the side of what is happening now, or of what is open */
+.block.here::before,.opened.here::before,.slot.between.here>:last-child::before{content:"";position:absolute;inset:10px auto 8px -1px;width:7px;background:var(--ink);mask:var(--stroke-down) 0 0/100% 100%}
+.slot.between>:last-child{position:relative}
+.slot.between.here>:last-child::before{inset:0 auto 0 -1px}
+/* what runs under another keeps a pale stroke for as long as it lasts */
+.slot.over>.block:not(.here)::before{content:"";position:absolute;inset:10px auto 8px -1px;width:7px;background:var(--g3);mask:var(--stroke-down) 0 0/100% 100%}
+.slot.over>.block{grid-column:2;grid-row:1/-1}
+.slot.over.past>.block{margin-bottom:var(--space-4)}
+.slot.over>.slot .block{pointer-events:auto;margin:0 0 0 28px}
+.run.first{min-height:52px}
+
+/* one opened: its sub habits take the day's columns */
+.opened{position:relative;scroll-margin:72px 0 var(--space-4)}
+.opened.here{margin-bottom:var(--space-4)}
+.opened.here::before{left:calc(var(--when) - 1px)}
+.opened>.slot{min-height:60px}
+.opened .past{margin-left:var(--when);padding-top:var(--space-5)}
+.opened .links{margin-top:var(--space-2)}
+.habits .links{justify-content:flex-start;flex-wrap:wrap}
+.resting{margin:var(--space-7) 0 0;font-size:13px;line-height:20px;color:var(--g1);max-width:66ch}
+.work .links:last-child{margin-top:var(--space-7)}
+.stl-under .links{margin-top:var(--space-5)}
+.opened .links:last-child{margin-top:var(--space-2)}
+
+/* beside the day: a group of its own, the times at its right */
+.beside .opened{--gut:0px}
+.beside .slot{grid-template-columns:minmax(0,1fr) auto}
+.beside .when{order:1;text-align:right}
+.beside .opened>.slot .when{display:none}
+.beside .opened>.slot .tx{padding-top:8px;font-size:20px;line-height:28px;font-weight:300}
+.beside .opened .past{margin-left:0}
+.opened .tx small{font-weight:400}
+.opened .past>div:first-child{max-width:336px}
+
+/* ---- the week */
+.weekof{align-items:center;margin-bottom:var(--space-4)}
+.weekof .weeknav,.page .weekof .weeknav{flex:none;margin:-8px -12px -8px 0;color:var(--ink)}
+.weeknav i{border:0;font-size:24px;font-weight:300}
+.seven{min-width:0}
+.heads{padding:0;margin-bottom:var(--space-5);font-size:13px;line-height:20px;color:var(--g1);text-align:center}
+.heads .runs{display:none}
+.weekly>section+section{margin-top:var(--space-3)}
+.named{padding:0;gap:var(--space-3)}
+.named>:first-child{min-width:0;overflow-wrap:anywhere}
+.named .ran{flex:none;font-size:13px;color:var(--g1)}
+.daymark i::before{border-width:1px}
+.daymark.open{flex-direction:row;align-items:center;padding:0}
+
+/* a routine's past day */
+.modal{border-radius:0}
+.modal .inside{padding:var(--space-7) var(--space-6) calc(var(--space-6) + env(safe-area-inset-bottom))}
+.modal h2.tx{font-size:20px;line-height:28px;font-weight:300;padding:8px 0}
+.modal .sh{margin-bottom:var(--space-2)}
+.modal .tick:not(.l){margin:0 -3px 0 -13px}
+.modal .ends{margin-top:var(--space-5)}
+.modal .pb{min-width:96px}
+@media (min-width:700px){.modal{width:480px;max-width:none;margin:auto}.modal .inside{padding:var(--space-8)}}
+@media (min-width:1024px){.modal{width:400px}}
+
+/* ---- one thing on a page: the picture over the words, or beside them where there is room */
+.stage{flex:1;min-height:0;display:flex;flex-direction:column;gap:var(--space-7)}
+.stage>.enso,.count{flex:none;margin:auto}
+.say{min-width:0}
+.say>h2{font-size:28px;line-height:36px;font-weight:300;overflow-wrap:anywhere}
+.say>p{margin:var(--space-2) 0 0;font-size:13px;line-height:20px;color:var(--g1);max-width:66ch}
+.say>.pb{margin-top:var(--space-7);text-decoration:none}
+@media (max-width:699px){.say>.pb{width:100%}}
+.scroll:has(>.stage){display:flex;flex-direction:column;padding-bottom:var(--space-3)}
+.scroll:has(>.stage)::after{display:none}
+
+/* ---- the review */
+.review .way{display:grid;grid-template-columns:1fr auto;align-items:center;padding-top:calc(30px + env(safe-area-inset-top));font-size:13px;line-height:20px}
+.way a{justify-self:start;line-height:44px;text-decoration:none}
+.way a:hover{text-decoration:underline;text-underline-offset:4px}
+.way h1{color:var(--g1)}
+.four{grid-column:1/-1;margin-top:var(--space-1)}
+.four .bar{gap:var(--space-2)}
+.four .words{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-2);margin-top:6px;color:var(--g1)}
+.four .here{color:var(--ink)}
+.say.hand>h2{font-size:20px;line-height:28px}
+.count{position:relative;width:clamp(150px,27dvh,232px);aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.count .enso{position:absolute;inset:0;width:100%!important}
+.count b{font-size:72px;line-height:1;font-weight:300}
+.count>span:last-child{font-size:13px;line-height:20px;color:var(--g1)}
+.count.painted::before{content:"";position:absolute;inset:0;background:var(--ink);mask:var(--enso-big) 0 0/100% 100%,conic-gradient(from 199deg,#000 calc(var(--p)*360deg),transparent 0);mask-composite:intersect;--p:1;animation:paint .6s ease-out}
+.say .field{margin-top:var(--space-6)}
+.votes{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-7)}
+.votes .box{height:var(--control-height);padding:0 14px;justify-content:center}
+@media (max-width:699px){.votes>*{flex:1 1 0;white-space:nowrap}.votes .pb{flex-basis:100%}}
+
+@media (min-width:700px){
+  .stage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-14);align-items:center}
+  .count{width:min(100%,280px)}
+  .stage>.enso,.count{margin:0}
+}
+@media (min-width:1024px){
+  .page>.scroll:has(>.stage){height:100%;min-height:0}
+  .page>.review{display:flex}
+  .review .way{padding-top:0;margin-top:-12px}
+  .scroll>.stage{grid-column:2}
+  .habits>.stage{height:60dvh}
+  .review>.stage{grid-template-columns:280px minmax(0,1fr);gap:var(--space-20)}
+}
+
+/* ---- edit habits */
+.manage .line{position:relative;min-height:64px}
+.manage .line .tx{padding:4px 0 8px}
+.manage .line .meta{position:absolute;right:0;top:6px;padding:0;pointer-events:none}
+.manage .line.here .tx{font-weight:500}
+.manage .line.here small{font-weight:400}
+.manage .line.here .meta{visibility:hidden}
+.ends .ul,.details>.ul{text-decoration:underline}
+.newhabit{gap:var(--space-5)}
+.newhabit .gh{margin:0}
+.newhabit .sh{margin-top:var(--space-3)}
+.field{gap:0}
+.field .total{height:44px}
+.seg.days{justify-content:space-between;gap:0;max-width:360px}
+.newhabit .seg.days button{padding:0;font-size:15px}
+.seg.days button::after{left:-2px;right:-2px}
+.newhabit.hand{scroll-margin-top:80px}
+.newhabit .pb{min-width:96px}
+.subedit.lifted{border-radius:0;box-shadow:none}
+.subedit.lifted::after{content:"";position:absolute;inset:auto 0 0;height:7px;background:var(--ink);mask:var(--stroke) 0 0/100% 100%}
+.details .details{border:0;margin-left:0;padding-left:var(--space-7)}
+.grip i{border-color:var(--g1)}
+
+/* ---- tablet */
+@media (min-width:700px) and (max-width:1023px){
+  .beside{position:sticky;top:84px}
+  .habits .work{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* ---- the week as a table, the days its columns */
+@media (min-width:700px){
+  .weekly{--cols:minmax(0,1fr) minmax(0,2.6fr) 56px}
+  .heads,.weekly>section{display:grid;grid-template-columns:var(--cols);align-items:center;column-gap:var(--space-3)}
+  .heads{align-items:end}
+  .heads .seven,.weekly>section>.seven{grid-column:2;grid-row:1}
+  .heads .runs{display:block;grid-column:3;text-align:right}
+  .weekly>section+section{margin-top:var(--space-1)}
+  .named{display:contents}
+  .named .ran{grid-column:3;text-align:right;font-size:15px;color:var(--ink)}
+  .named .ran>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+
+/* ---- the line above the bar: always one line, in a place of its own, so it covers nothing and nothing moves for it */
+.toast{padding:0 var(--edge);min-height:var(--tap-min)}
+.toast .tap{flex:none}
+.toast.notice .m{white-space:normal;padding:4px 0}
+.toast.notice:has(~.toast:not(:empty)),.toast.notice+.toast:empty{display:none}
+@media (min-width:700px) and (max-width:1023px){.toast{width:420px;padding:0;margin-inline:auto}}
+/* wide: at the foot of the first column, where no action ever stands, level with sign out */
+@media (min-width:1024px){
+  .foot{left:var(--pad);right:auto;width:var(--side);bottom:var(--space-7);z-index:5;pointer-events:none}
+  .foot>*{pointer-events:auto}
+  .foot .toast:not(:empty){padding:0;box-shadow:none;background:var(--bg)}
+  .foot .toast:empty{display:none}
+}
+
+/* ---- the bar */
+.badge{top:-7px;left:calc(100% + 1px);min-width:0;height:auto;padding:0;background:none;color:inherit;font-size:11px;line-height:16px;font-weight:400}
+.nav::before{inset:-3px var(--edge) auto}
+.nav .mid .place{box-shadow:0 0 0 6px var(--bg)}
+.nav a[aria-current]:not(.mid)::after{bottom:8px;width:26px}
+@media (min-width:700px){.nav::before{inset-inline:0}}
+/* a notice of two lines stays clear of the raised circle */
+@media (max-width:1023px){.toast.notice .m{padding:4px 0 12px}}
+.slot.between.now{margin-top:var(--space-2)}
+@media (prefers-reduced-motion:reduce){.count.painted::before{animation:none}}

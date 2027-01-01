@@ -117,7 +117,7 @@ export function Rail({ at, waiting, habits }: { at: Dest | null; waiting: Waitin
           aria-label={tasksAt(d, waiting) ? named(d, waiting) : undefined}
         >
           <Icon name={d} />
-          {d}
+          <span className="to">{d}</span>
           <span className="c">{d === 'habits' ? habits : tasksAt(d, waiting) || ''}</span>
         </a>
       ))}

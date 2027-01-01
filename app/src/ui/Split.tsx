@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Habit } from '../lib/model.ts'
 
-// One card of rows. The open one becomes its own card in place, splitting the
+// One group of rows. The open one takes its own place among them, splitting the
 // rest around it, the way a task opens in lists.
 export function Split({
   title,
@@ -24,13 +24,13 @@ export function Split({
   return (
     <>
       {(before.length > 0 || (title && i === 0)) && (
-        <section className={`card${now ? ' now' : ''}`}>
+        <section className={now ? 'hand' : undefined}>
           {title}
           {before.map(row)}
         </section>
       )}
       {i !== -1 && body(habits[i])}
-      {after.length > 0 && <section className="card">{after.map(row)}</section>}
+      {after.length > 0 && <section>{after.map(row)}</section>}
     </>
   )
 }

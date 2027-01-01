@@ -1,3 +1,4 @@
+import '../styles/habits.css'
 import { useEffect, useRef, useState } from 'react'
 import { addHabit } from '../lib/actions.ts'
 import { EVERY_DAY, parseTime, showTime } from '../lib/dates.ts'
@@ -5,6 +6,7 @@ import { duration, minutes, subs, topLevel } from '../lib/derive.ts'
 import { type Habit, formatDays } from '../lib/model.ts'
 import { useStore } from '../lib/store.ts'
 import { Days, EditHabit } from '../ui/EditHabit.tsx'
+import { Head } from '../ui/Head.tsx'
 import { Split } from '../ui/Split.tsx'
 
 function NewHabit() {
@@ -15,7 +17,7 @@ function NewHabit() {
   const [days, setDays] = useState(EVERY_DAY)
   return (
     <form
-      className="card now newhabit"
+      className="group newhabit"
       onSubmit={e => {
         e.preventDefault()
         if (!addHabit(name, cue, start, Number(min), days)) return
@@ -26,7 +28,7 @@ function NewHabit() {
         setDays(EVERY_DAY)
       }}
     >
-      <div className="sh">
+      <div className="gh">
         <h2>new habit</h2>
       </div>
       <label className="field">
@@ -59,7 +61,7 @@ function NewHabit() {
 
 // Add, edit and remove habits. Reached from a habit's own edit button
 // (#/manage?its name), it opens on that habit, and done goes back. Removing keeps the log, so its ticks stay in git.
-export function Manage() {
+export function Manage({ tablet }: { tablet: boolean }) {
   const data = useStore(s => s.view)
   // The key stays put while the name is edited, so typing keeps its place.
   const [from] = useState(() => decodeURIComponent(location.hash.split('?')[1] ?? ''))
@@ -69,7 +71,7 @@ export function Manage() {
     if (from) page.current?.querySelector('.newhabit')?.scrollIntoView({ block: 'start' })
   }, [from])
   const tops = topLevel(data)
-  const editing = tops.some(h => h.name === open?.name)
+  const editing = tops.find(h => h.name === open?.name)
 
   const about = (h: Habit) => {
     const kids = subs(data, h).length
@@ -79,41 +81,34 @@ export function Manage() {
       .join(' · ')
   }
 
+  const row = (h: Habit) => (
+    <div key={h.name} className={`line${h.name === open?.name ? ' here' : ''}`}>
+      <button className="tx" aria-expanded={h.name === open?.name} onClick={() => setOpen({ key: h.name, name: h.name })}>
+        {h.name}
+        <small>{about(h)}</small>
+      </button>
+      <span className="meta" aria-hidden="true">
+        edit ›
+      </span>
+    </div>
+  )
+  const body = (h: Habit) => (
+    <EditHabit
+      key={open!.key}
+      habit={h}
+      kids={subs(data, h)}
+      onRename={name => setOpen({ key: open!.key, name })}
+      onClose={() => (from ? (location.hash = '#/habits') : setOpen(null))}
+    />
+  )
+
+  // A tablet keeps the whole list on the left and the form on the right; elsewhere a habit opens in its place.
   return (
-    <div className="scroll" ref={page}>
-      <div className="head">
-        <div className="top">
-          <a className="tap" href="#/habits">
-            <span className="box">‹ habits</span>
-          </a>
-          <span className="m">edit habits</span>
-        </div>
-      </div>
-      <div className="stack">
-        <Split
-          habits={tops}
-          open={open?.name ?? null}
-          row={h => (
-            <div key={h.name} className="line">
-              <button className="tx" aria-expanded={false} onClick={() => setOpen({ key: h.name, name: h.name })}>
-                {h.name}
-                <small>{about(h)}</small>
-              </button>
-              <span className="meta" aria-hidden="true">
-                edit ›
-              </span>
-            </div>
-          )}
-          body={h => (
-            <EditHabit
-              key={open!.key}
-              habit={h}
-              kids={subs(data, h)}
-              onRename={name => setOpen({ key: open!.key, name })}
-              onClose={() => (from ? (location.hash = '#/habits') : setOpen(null))}
-            />
-          )}
-        />
+    <div className="scroll manage" ref={page}>
+      <Head back={['habits', '#/habits']} name="edit habits" />
+      <div className="work">
+        {tablet ? tops.length > 0 && <section>{tops.map(row)}</section> : <Split habits={tops} open={open?.name ?? null} row={row} body={body} />}
+        {tablet && editing && body(editing)}
         {!editing && <NewHabit />}
       </div>
     </div>

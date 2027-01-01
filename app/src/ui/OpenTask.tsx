@@ -1,6 +1,8 @@
+import '../styles/tasks.css'
 import { useEffect, useState } from 'react'
 import { done, edit, makeToday, move, remove, setProject } from '../lib/actions.ts'
 import type { List, Task } from '../lib/model.ts'
+import { Grow } from './Grow.tsx'
 import { ProjectSeg } from './ProjectSeg.tsx'
 
 const OTHERS: Record<List, List[]> = {
@@ -32,28 +34,24 @@ export function OpenTask({ task, projects, onClose }: { task: Task; projects: st
   }
 
   return (
-    <div className="card now open">
-      <div className="text">
-        <span className="nowdot" aria-hidden="true" />
-        {inbox ? (
-          <span className="st">{task.text}</span>
-        ) : (
-          <textarea
-            className="edit"
-            aria-label="Task"
-            rows={Math.max(1, Math.ceil(text.length / 28))}
-            value={text}
-            onChange={e => setText(e.target.value)}
-            onBlur={saveText}
-            onKeyDown={e => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                ;(e.target as HTMLTextAreaElement).blur()
-              }
-            }}
-          />
-        )}
-      </div>
+    <div className="hand open">
+      {inbox ? (
+        <p className="entry">{task.text}</p>
+      ) : (
+        <Grow
+          className="edit"
+          aria-label="Task"
+          value={text}
+          onChange={e => setText(e.target.value)}
+          onBlur={saveText}
+          onKeyDown={e => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              ;(e.target as HTMLTextAreaElement).blur()
+            }
+          }}
+        />
+      )}
       <ProjectSeg projects={projects} value={project} onChange={choose} />
       <div className="actions">
         {OTHERS[task.list].map((l, i) =>

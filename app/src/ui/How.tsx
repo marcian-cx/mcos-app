@@ -7,13 +7,13 @@ const KEY = 'mcos.how'
 /** `out`: with the way out beside it, for phones; a wide screen has it on the rail. */
 export function HowLink({ out = false }: { out?: boolean }) {
   return (
-    <span className="ways" style={{ display: 'flex', gap: 'var(--space-2)' }}>
-      <a className="tap" href="/how/">
-        <span className="box">how it works</span>
+    <span className="ways">
+      <a className="ul reach" href="/how/">
+        how it works
       </a>
       {out && (
-        <button className="tap" onClick={leave}>
-          <span className="box">sign out</span>
+        <button className="ul reach out" onClick={leave}>
+          sign out
         </button>
       )}
     </span>
@@ -25,15 +25,11 @@ export function HowCard() {
   const [seen, setSeen] = useState(() => localStorage.getItem(KEY) === 'seen')
   if (seen) return null
   return (
-    <section className="card how">
-      <div className="sh">
-        <span>new here?</span>
-      </div>
-      <p className="entry">how mcos works</p>
-      <p className="m">a two-minute walkthrough</p>
-      <div className="actions">
-        <a className="pb" href="/how/">
-          watch
+    <section className="offer" aria-label="how mcos works">
+      <p className="m">new here? a two-minute tour.</p>
+      <div className="does">
+        <a className="tap" href="/how/">
+          <span className="box">watch ›</span>
         </a>
         <button
           className="ul tap"

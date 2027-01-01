@@ -1,3 +1,4 @@
+import './styles/habits.css'
 import { useEffect, useState } from 'react'
 import { today } from './lib/dates.ts'
 import { count, dueToday, skipped, tickedToday } from './lib/derive.ts'
@@ -54,6 +55,7 @@ export function App({ signInFailed }: { signInFailed: boolean }) {
   const [route, setRoute] = useState<Route>(readHash)
   const [list, setList] = useState<Shown>('next')
   const desk = useMedia('(min-width: 1024px)')
+  const tablet = useMedia('(min-width: 700px) and (max-width: 1023px)')
   const keyboard = useKeyboard()
   const data = useStore(s => s.view)
   const status = useStore(s => s.status)
@@ -80,11 +82,11 @@ export function App({ signInFailed }: { signInFailed: boolean }) {
 
   let screen
   if (route === 'review') screen = <Review exit={() => go('lists')} />
-  else if (route === 'habits') screen = <Habits desk={desk} />
-  else if (route === 'manage') screen = <Manage />
+  else if (route === 'habits') screen = <Habits desk={desk} tablet={tablet} />
+  else if (route === 'manage') screen = <Manage tablet={tablet} />
   else if (route === 'notes') screen = <Notes />
   else if (route === 'inbox') screen = <Inbox />
-  else if (route === 'lists') screen = <Lists list={list} go={setList} />
+  else if (route === 'lists') screen = <Lists list={list} go={setList} desk={desk} />
   else screen = <Capture />
 
   return (
@@ -95,23 +97,23 @@ export function App({ signInFailed }: { signInFailed: boolean }) {
         {!desk && !focused && <SyncButton />}
         <div className="foot">
           {status === 'signedout' && (
-            <div className="toast">
+            <div className="toast notice">
               <span className="m">signed out · changes wait on this device</span>
               <button className="tap" onClick={signIn}>
-                <span className="box">sign in ›</span>
+                <span className="ul">sign in</span>
               </button>
             </div>
           )}
           {status === 'parked' && (
-            <div className="toast">
+            <div className="toast notice">
               <span className="m">conflict · your changes are on {parked} · main pulled</span>
               <button className="tap" onClick={dismissParked}>
-                <span className="box">ok</span>
+                <span className="ul">ok</span>
               </button>
             </div>
           )}
           {(status === 'offline' || status === 'error') && (
-            <div className="toast">
+            <div className="toast notice">
               <span className="m">
                 {status === 'offline'
                   ? 'offline · sync when connected'

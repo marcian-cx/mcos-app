@@ -9,7 +9,7 @@ export function Toast() {
         <>
           <span key={t.key} className={t.message.startsWith('done') ? 'm did' : 'm'}>{t.message}</span>
           <button className="tap" onClick={undoToast}>
-            <span className="box">undo</span>
+            <span className="ul">undo</span>
           </button>
         </>
       )}

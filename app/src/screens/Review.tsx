@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import '../styles/habits.css'
+import { type ReactNode, useEffect, useState } from 'react'
 import { addNext, archiveProject, finishReview, keep, move, remove } from '../lib/actions.ts'
 import { shortDate, today } from '../lib/dates.ts'
 import { count, forReview, inList, projectsWithoutNext, untouched } from '../lib/derive.ts'
 import type { List } from '../lib/model.ts'
 import { current, useStore } from '../lib/store.ts'
+import { Day as Enso } from '../ui/Enso.tsx'
 import { OpenTask } from '../ui/OpenTask.tsx'
 
 const STEPS = ['inbox', 'waiting', 'someday', 'projects'] as const
@@ -39,53 +41,34 @@ export function Review({ exit }: { exit: () => void }) {
     else if (gone) advance()
   })
 
-  let body
+  const inbox = inList(data, 'inbox').sort((a, b) => a.added.localeCompare(b.added))
+  const task = data.tasks.find(x => x.id === queue[i])
+  // where this step has got to: the ring fills as its items are done
+  const all = step === 0 ? Math.max(inboxStart, inbox.length) : queue.length
+  const past = step === 0 ? inboxStart - inbox.length : i
+
+  let body: ReactNode = null
   if (step === 0) {
-    const items = inList(data, 'inbox').sort((a, b) => a.added.localeCompare(b.added))
-    if (items.length === 0) {
-      body = null
-    } else {
+    if (inbox.length) body = <OpenTask task={inbox[0]} projects={data.projects} />
+  } else if (step === 1 || step === 2) {
+    if (task)
       body = (
         <>
-          <p className="m" style={{ margin: '0 0 0 16px' }}>
-            inbox · {inboxStart - items.length + 1} of {Math.max(inboxStart, items.length)}
-          </p>
-          <OpenTask task={items[0]} projects={data.projects} />
-        </>
-      )
-    }
-  } else if (step === 1 || step === 2) {
-    const t = data.tasks.find(x => x.id === queue[i])
-    if (!t) {
-      body = null
-    } else {
-      body = (
-        <div className="card now">
-          <div className="sh">
-            <span>
-              {STEPS[step]} · {i + 1} of {queue.length}
-            </span>
-          </div>
-          <p className="entry">{t.text}</p>
-          <p className="m" style={{ margin: 0 }}>
-            {[t.project, untouched(t, day)].filter(Boolean).join(' · ')}
-          </p>
-          <div className="actions vote">
-            <button className="pb" onClick={() => (keep(t.id), advance())}>
+          <h2>{task.text}</h2>
+          <p>{[task.project, untouched(task, day)].filter(Boolean).join(' · ')}</p>
+          <div className="votes">
+            <button className="pb" onClick={() => (keep(task.id), advance())}>
               keep
             </button>
-            <div className="pair">
-              <button className="box l tap" onClick={() => (move(t.id, 'next', t.project), advance())}>
-                move to next
-              </button>
-              <button className="box l tap" onClick={() => (remove(t.id, 'dropped'), advance())}>
-                drop
-              </button>
-            </div>
+            <button className="box l" onClick={() => (move(task.id, 'next', task.project), advance())}>
+              move to next
+            </button>
+            <button className="box l" onClick={() => (remove(task.id, 'dropped'), advance())}>
+              drop
+            </button>
           </div>
-        </div>
+        </>
       )
-    }
   } else if (step === 3) {
     const p = queue[i]
     const add = () => {
@@ -94,16 +77,9 @@ export function Review({ exit }: { exit: () => void }) {
       advance()
     }
     body = (
-      <div className="card now">
-        <div className="sh">
-          <span>
-            projects · {i + 1} of {queue.length}
-          </span>
-        </div>
-        <p className="entry">{p}</p>
-        <p className="m" style={{ margin: 0 }}>
-          nothing in next
-        </p>
+      <>
+        <h2>{p}</h2>
+        <p>nothing in next</p>
         <label className="field">
           <span>add a next step</span>
           <input
@@ -113,52 +89,22 @@ export function Review({ exit }: { exit: () => void }) {
             onKeyDown={e => e.key === 'Enter' && add()}
           />
         </label>
-        <div className="actions vote">
+        <div className="votes">
           <button className="pb" onClick={nextStep.trim() ? add : advance}>
             {nextStep.trim() ? 'add' : 'keep'}
           </button>
-          <div className="pair">
-            <button className="box l tap" onClick={() => (archiveProject(p), advance())}>
-              archive
-            </button>
-          </div>
+          <button className="box l" onClick={() => (archiveProject(p), advance())}>
+            archive
+          </button>
         </div>
-      </div>
+      </>
     )
   } else {
     body = (
-      <div className="empty">
-        <p>reviewed</p>
-        <p className="m">{shortDate(day)}</p>
-      </div>
-    )
-  }
-
-  return (
-    <div className="scroll review">
-      <div className="head">
-        <div className="top">
-          <a className="tap" href="#/lists">
-            <span className="box">‹ lists</span>
-          </a>
-          <span className="m">weekly review</span>
-        </div>
-        <div className="steps">
-          <div className="bar" role="img" aria-label={`step ${Math.min(step + 1, 4)} of 4`}>
-            {STEPS.map((s, n) => (
-              <i key={s} className={n < step ? 'on' : ''} />
-            ))}
-          </div>
-          <div className="words m" aria-hidden="true">
-            {STEPS.map(s => (
-              <span key={s}>{s}</span>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="stack">{body}</div>
-      {step === 4 && (
-        <div className="stack">
+      <>
+        <h2>reviewed</h2>
+        <p>{shortDate(day)}</p>
+        <div className="votes">
           <button
             className="pb"
             onClick={() => {
@@ -168,6 +114,45 @@ export function Review({ exit }: { exit: () => void }) {
           >
             done
           </button>
+        </div>
+      </>
+    )
+  }
+
+  return (
+    <div className="scroll review">
+      <header className="way">
+        <a href="#/lists">‹ lists</a>
+        <h1>weekly review</h1>
+        <div className="four">
+          <div className="bar" role="img" aria-label={`step ${Math.min(step + 1, 4)} of 4`}>
+            {STEPS.map((s, n) => (
+              <i key={s} className={n < step ? 'on' : ''} />
+            ))}
+          </div>
+          <div className="words" aria-hidden="true">
+            {STEPS.map((s, n) => (
+              <span key={s} className={n === step ? 'here' : ''}>
+                {s}
+              </span>
+            ))}
+          </div>
+        </div>
+      </header>
+      {body && (
+        <div className="stage">
+          {step < 4 ? (
+            <div className="count">
+              <Enso key={step} total={all} done={past} w={100} />
+              <b>{past + 1}</b>
+              <span>of {all}</span>
+            </div>
+          ) : (
+            <div className="count painted" aria-hidden="true" />
+          )}
+          <div className={step > 0 && step < 4 ? 'say hand' : 'say'} key={`${step}-${i}`}>
+            {body}
+          </div>
         </div>
       )}
     </div>

@@ -1,27 +1,28 @@
+import '../styles/tasks.css'
 import { signIn } from '../lib/github.ts'
+import { Sunrise } from '../ui/Enso.tsx'
 import { HowLink } from '../ui/How.tsx'
-import { Logo } from '../ui/Enso.tsx'
 
 // First launch only: sign in with GitHub, as the old mcos did.
 export function SignIn({ failed }: { failed: boolean }) {
   return (
-    <div className="scroll">
-      <div className="head">
-        <div className="top">
-          <h1 className="m">
-            <Logo />
-            mcos
-          </h1>
+    <main className="signin-page">
+      <Sunrise whole={!failed} />
+      <div className="words">
+        <h1>mcos</h1>
+        <p className="entry">your tasks and habits live in the mcos repo. sign in with github to reach them.</p>
+        {failed && (
+          <p className="failed" role="alert">
+            sign-in didn't finish. try again.
+          </p>
+        )}
+        <div className="does">
+          <button className="pb" onClick={signIn}>
+            sign in with github
+          </button>
           <HowLink />
         </div>
       </div>
-      <div className="signin">
-        <p>Your tasks and habits live in the mcos repo. Sign in with GitHub to reach them.</p>
-        {failed && <p className="m">Sign-in didn't finish. Try again.</p>}
-        <button className="pb" onClick={signIn}>
-          sign in with github
-        </button>
-      </div>
-    </div>
+    </main>
   )
 }

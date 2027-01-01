@@ -1,15 +1,15 @@
 /* Kanso — generated from tokens.json */
-:root, [data-theme="light"] {--bg:#f1ebdd;--ink:#191613;--g1:#675e51;--g2:#6a6154;--g3:#d3c9b5;--sel:#e8e0cf;--red:#a32c1f;--acc:var(--ink);color-scheme:light}
-[data-theme="dark"] {--bg:#17140f;--ink:#efe8d8;--g1:#a39a88;--g2:#8f8675;--g3:#3b352a;--sel:#221e17;--red:#96271c;--acc:var(--ink);color-scheme:dark}
-:root {--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-7:28px;--space-13:52px;--space-18:72px;--space-24:96px;--radius-card:10px;--radius-inner:7px;--radius-pill:999px;--radius-round:50%;--tap-min:44px;--control-height:44px;--box-height:28px;--segment-height:32px;--row-height:44px;--row-tall:60px;--nav-height:64px;--rail-width:232px;--screen-max:520px;--hairline:1px;--mark:1.25px;--outline-now:1.5px;--focus:2px;--bar:4px;--font-mono:'DM Mono', ui-monospace, 'SF Mono', Menlo, monospace;}
+:root, [data-theme="light"] {--bg:#f1ebdd;--ink:#191613;--g1:#675e51;--g2:#6a6154;--g3:#d3c9b5;--sel:#e8e0cf;--sel-site:#e5dcc9;--red:#a32c1f;--bone:#f4eee0;--acc:var(--ink);--body-now:#a32c1f;--mcos-in:#c4352b;--mcos-out:#2f5fd0;color-scheme:light}
+[data-theme="dark"] {--bg:#17140f;--ink:#efe8d8;--g1:#a39a88;--g2:#8f8675;--g3:#3b352a;--sel:#221e17;--sel-site:#262119;--red:#96271c;--bone:#f4eee0;--acc:var(--ink);--body-now:#d0452f;--mcos-in:#ef6b5f;--mcos-out:#6f9cf5;color-scheme:dark}
+:root {--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-7:28px;--space-8:32px;--space-13:52px;--space-14:56px;--space-16:64px;--space-20:80px;--space-18:72px;--space-24:96px;--radius-card:10px;--radius-inner:7px;--radius-pill:999px;--radius-round:50%;--tap-min:44px;--control-height:44px;--box-height:28px;--field-height:48px;--segment-height:32px;--row-height:44px;--row-tall:60px;--nav-height:64px;--rail-width:232px;--screen-max:520px;--hairline:1px;--mark:1.25px;--outline-now:1.5px;--focus:2px;--bar:4px;--font-mono:'DM Mono', ui-monospace, 'SF Mono', Menlo, monospace;}
 .numeral{font-family:var(--font-mono);font-size:72px;line-height:1;font-weight:300;}
+.title{font-family:var(--font-mono);font-size:34px;line-height:40px;font-weight:300;}
+.heading{font-family:var(--font-mono);font-size:20px;line-height:28px;font-weight:500;}
 .entry{font-family:var(--font-mono);font-size:20px;line-height:28px;font-weight:300;}
+.value{font-family:var(--font-mono);font-size:20px;line-height:28px;font-weight:300;}
 .body{font-family:var(--font-mono);font-size:15px;line-height:24px;font-weight:400;}
 .strong{font-family:var(--font-mono);font-size:15px;line-height:24px;font-weight:500;}
 .label{font-family:var(--font-mono);font-size:13px;line-height:20px;font-weight:400;}
 @font-face{font-family:'DM Mono';font-weight:300;font-style:normal;font-display:swap;src:url('fonts/DMMono-300.woff2') format('woff2')}
 @font-face{font-family:'DM Mono';font-weight:400;font-style:normal;font-display:swap;src:url('fonts/DMMono-400.woff2') format('woff2')}
 @font-face{font-family:'DM Mono';font-weight:500;font-style:normal;font-display:swap;src:url('fonts/DMMono-500.woff2') format('woff2')}
-/* MCOS additions: sync counts, in is red, out is blue. Ghost is paper that is still to come. */
-:root, [data-theme="light"] {--in:#c4352b;--out:#2f5fd0;--ghost:#e4dbc8;--space-16:64px}
-[data-theme="dark"] {--in:#ef6b5f;--out:#6f9cf5;--ghost:#262119}

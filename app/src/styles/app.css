@@ -51,7 +51,6 @@ h1,h2,h3{margin:0;font:inherit}
 .line.stale,.line.stale .tick i{color:var(--g1);border-color:var(--g1)}
 .line .meta.ink{color:var(--ink)}
 .line .n{position:relative}
-.line .n.g1{color:var(--g1)}
 
 /* the open item */
 .open .text{display:flex}
@@ -90,7 +89,6 @@ h1,h2,h3{margin:0;font:inherit}
 .steps-today{margin:var(--space-1) 0 0;padding-left:var(--space-5);font-size:13px;line-height:20px}
 .steps-today small{display:inline;margin-left:var(--space-2)}
 .history{padding:var(--space-2) 0 var(--space-1)}
-.habits .stack .note{padding:var(--space-2) var(--space-4) 0}
 .first{margin:0 0 var(--space-3)}
 .right .pb{text-decoration:none}
 .right{display:flex;justify-content:flex-end}
@@ -106,7 +104,16 @@ h1,h2,h3{margin:0;font:inherit}
 .slot.between>:last-child{padding-left:var(--space-4);display:flex;align-items:center}
 .slot.between .when{padding-top:0}
 .slot.now,.slot.now .when{color:var(--ink)}
-.slot .nowdot{height:20px;width:28px}
+/* a habit over another: the card under it spans every row */
+.slot.over{grid-template-rows:repeat(var(--rows),auto)}
+.slot.over>.when{grid-area:1/1}
+.slot.over>.card{grid-column:2;grid-row:1/-1}
+.slot.over.past>.card{margin-bottom:var(--space-4)}
+.slot.over>.slot{grid-column:1/-1;position:relative;z-index:2;pointer-events:none}
+.slot.over>.slot .card{pointer-events:auto;margin:0 var(--space-2) 0 var(--space-5);background:var(--bg)}
+.slot.over>.card.now~.slot .card{background:var(--sel)}
+.run{grid-column:2;height:calc(var(--min) * .65px);min-height:var(--space-2);pointer-events:none}
+.run.first{min-height:var(--row-height)}
 
 .newhabit{display:flex;flex-direction:column;gap:var(--space-3)}
 .newhabit .seg button{padding:0 2px}
@@ -161,15 +168,9 @@ h1,h2,h3{margin:0;font:inherit}
 .steps{margin-top:14px}
 .steps .words{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-1);margin-top:6px}
 .review .card.now .entry{margin:6px 0 4px}
-.review .vote{flex-direction:column;align-items:stretch;margin-top:var(--space-4)}
-.review .vote .pb{width:100%}
-.review .pair{display:flex;gap:var(--space-2)}
-.review .pair .box{flex:1;justify-content:center}
 .review .field{margin-top:var(--space-3)}
 
 /* sign-in */
-.signin{padding:var(--space-5) var(--space-7)}
-.signin p{margin:0 0 var(--space-5)}
 
 /* desktop: the rail, then two columns on every page. The first says where you are, how many, and holds the picture and the
    switch; the second is the work. On the phone .page isn't there at all. */
@@ -183,13 +184,10 @@ h1,h2,h3{margin:0;font:inherit}
   .page .head{grid-area:1/1;padding:0}
   .page .switch{grid-area:2/1;margin:var(--space-7) 0 0}
   .page .switch button{padding:0;white-space:nowrap}
-  .page .habits>.stack+.links{grid-area:3/1;margin:var(--space-5) 0 0;padding:0;justify-content:flex-start}
-  .page .stack,.page .empty{grid-area:1/2/-1/3;padding:0;min-width:0}
-  .page .stack{gap:var(--space-4)}
-  .page .stack+.stack{align-self:end}
+  .page .empty{grid-area:1/2/-1/3;padding:0;min-width:0}
   .page .head .top{min-height:28px}
   /* lines of text stop at 66 characters; the rest of the width stays empty */
-  .page :is(.tx,.tx small,.rowbtn,.entry,.m,.note,.open .st,.edit,.notes),.signin p{max-width:66ch}
+  .page :is(.tx,.tx small,.rowbtn,.entry,.m,.note,.open .st,.edit,.notes){max-width:66ch}
   /* capture and sign-in: the way to the tutorial has its own line, and the way out is already on the rail */
   .head .top:has(.ways){flex-direction:column;align-items:flex-start;gap:var(--space-7)}
   .ways button{display:none}
@@ -214,7 +212,7 @@ h1,h2,h3{margin:0;font:inherit}
 
   /* sign-in has no rail yet; its columns stand where they will be */
   #root>.scroll{max-width:1320px;height:100dvh;margin:0 auto;display:grid;grid-template-columns:var(--side) minmax(0,1fr);column-gap:var(--gap);align-items:start;padding:var(--space-16) var(--pad) var(--space-24) calc(var(--space-3) + var(--rail) + var(--pad))}
-  #root>.scroll>.head,#root>.scroll>.signin{padding:0}
+  #root>.scroll>.head{padding:0}
   .head .top:has(.ways){min-height:28px}
 
   .rail{width:var(--rail);flex:none;height:100dvh;min-height:0;padding:var(--space-16) 0 var(--space-7);border:0;gap:0;overflow-y:auto}
@@ -245,14 +243,11 @@ h1,h2,h3{margin:0;font:inherit}
 .weeknav button{width:var(--tap-min);height:var(--tap-min);display:flex;align-items:center;justify-content:center}
 .weeknav button:disabled{color:var(--g2);cursor:default}
 .weeknav button:disabled i{border-color:var(--g3)}
-.stack.byweek{padding-top:var(--space-3);gap:var(--space-2)}
-@media (min-width:1024px){.page .stack.byweek{padding:0;gap:var(--space-4)}}
 .seven{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));flex:1}
 .heads{padding:0 var(--space-3);font-size:13px;line-height:20px;color:var(--g1);text-align:center}
 .heads b{display:block;font-weight:400}
 .heads .now{color:var(--ink)}
 .heads .now b{font-weight:500}
-.byweek .card{padding:var(--space-1) var(--space-3)}
 .named{display:flex;justify-content:space-between;padding:0 var(--space-1)}
 .daymark{display:flex;align-items:center;justify-content:center;width:100%;height:var(--tap-min);border-radius:var(--radius-inner)}
 .daymark:disabled{cursor:default}
@@ -276,7 +271,6 @@ h1,h2,h3{margin:0;font:inherit}
   .modal{animation:rise .2s ease-out}
   @keyframes rise{from{opacity:0;transform:translateY(var(--space-4))}to{opacity:1;transform:none}}
 }
-.habits .stack+.links{margin:var(--space-2) var(--space-3) 0}
 
 /* the day as a column, set off to one side */
 .whole{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--space-4)}

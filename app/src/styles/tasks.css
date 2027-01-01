@@ -1,0 +1,156 @@
+/* The pages for tasks and for writing: lists, inbox, capture, notes, sign-in. Layout comes from page.css. */
+
+/* a small link in a line of text, with room for a finger */
+.reach{display:inline-block;padding:12px 6px;margin:-12px -6px;color:var(--ink);line-height:20px}
+
+/* a text area as tall as its words: ui/Grow.tsx */
+.grow{display:grid;min-width:0}
+.grow::after{content:attr(data-words);visibility:hidden}
+.grow::after,.grow>textarea{grid-area:1/1;min-width:0;width:100%;margin:0;padding:0;border:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;letter-spacing:inherit}
+.grow>textarea{height:100%;min-height:0;background:transparent;color:inherit;resize:none;outline:none;overflow:hidden;caret-color:var(--ink)}
+.grow>textarea::placeholder{color:var(--g1);opacity:1}
+
+/* the ring that holds things */
+.held{width:156px}
+.held svg+svg{position:absolute;inset:0}
+.held svg+svg circle{transition:transform var(--paint)}
+.held .here{fill:var(--red);animation:here .3s cubic-bezier(.3,1.5,.5,1)}
+@keyframes here{from{r:0}}
+/* in other hands: open. put off: pale */
+.held.waiting svg+svg circle{fill:var(--bg);stroke:var(--ink);stroke-width:2}
+.held.someday svg+svg circle{fill:var(--g2);opacity:.6}
+.stl-mini .held{width:36px}
+.stl-mini .held.waiting svg+svg circle{stroke-width:1.5}
+
+@media (max-width:379px){.held{width:140px}}
+
+/* the line under a list's name */
+.stl:has(.held) .stl-sub{max-width:none}
+
+/* rows */
+:is(.lists,.inbox) .gh>span{line-height:20px}
+.lists .col{display:contents}
+.lists .tx,.rowbtn{overflow-wrap:anywhere}
+.lists .line.stale{color:var(--ink)}
+.lists .meta{white-space:nowrap}
+.rowbtn{min-height:44px;text-align:left}
+
+/* in hand: the stroke stands in the margin, so the words keep to the edge */
+.work .hand{margin-left:calc(-1*var(--space-4))}
+.open{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-4);padding-block:var(--space-1)}
+.open>*{max-width:100%}
+.open .entry{margin:0;max-width:44ch;overflow-wrap:anywhere}
+.open .edit{width:100%;flex:none;font-size:15px;line-height:24px;font-weight:500}
+.open .seg{flex-wrap:wrap;gap:0 var(--space-5);margin:0;overflow:visible}
+.open .seg button{min-width:0;max-width:100%;height:auto;min-height:36px;padding:6px 0;text-align:left;line-height:24px;overflow-wrap:anywhere}
+.open .seg.plus button:last-child{text-align:center;flex:none;width:36px;margin-left:-12px;font-size:20px;font-weight:300;color:var(--ink)}
+.open .newproject{width:100%;max-width:320px;margin:0}
+.open .actions{margin:0}
+.open .actions .tap{min-height:36px}
+.open .smalls{margin:-4px 0 -8px}
+.inbox .hand{scroll-margin-top:80px}
+.work>.entry{margin:0}
+@media (max-width:699px){
+  /* on a phone the stroke stands where the circle was, so the words stay where they were */
+  .lists .open{margin:0 0 var(--space-2);padding:10px 0 var(--space-3) var(--space-7)}
+  .lists .open::before{left:4px}
+}
+
+@media (min-width:700px){
+  /* room for the marks in the margin: names and words on one edge */
+  .lists .tick{margin:0 -1px 0 -43px}
+  .lists .hand{margin-left:-44px;padding-left:44px}
+  .lists .open{margin-block:6px}
+}
+@media (min-width:700px) and (max-width:1023px){
+  .held{width:250px}
+  .stl-in:has(.held){min-height:372px}
+  /* stays beside the rest while they scroll */
+  .inbox .hand{position:sticky;top:84px}
+  .lists .col{display:flex;flex-direction:column;gap:var(--space-14)}
+}
+@media (min-width:1024px){.held{width:224px}.stl-pic>.held{margin-left:-4px}}
+
+/* capture: one page to write on. Its height is what the keyboard leaves, so what is small there is small by that height */
+.writing{flex:1;min-height:0;container:writing/size}
+.paper{box-sizing:border-box;height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) auto;gap:var(--space-4);padding:calc(var(--space-13) + env(safe-area-inset-top)) calc(var(--edge) + env(safe-area-inset-right)) var(--space-2) calc(var(--edge) + env(safe-area-inset-left))}
+.paper h1,.signin-page h1{font-size:34px;line-height:40px;font-weight:300}
+.paper p{margin:0}
+.paper>.top{position:relative;grid-column:1/-1;min-height:212px;margin-bottom:var(--space-3)}
+.paper .held{position:absolute;right:0;bottom:0}
+.ways{display:flex;gap:var(--space-5);font-size:13px;line-height:20px}
+.paper form{display:contents}
+.sheet{display:block;width:100%;cursor:text}
+.paper .sheet{grid-column:1/-1;overflow:hidden auto;font-size:20px;line-height:28px;font-weight:300}
+.paper .grow{min-height:100%}
+.paper .pb{grid-area:3/2;align-self:end}
+.paper :is(.added,.offer){grid-area:3/1;margin:0;align-self:end;min-width:0}
+.added .reach{margin-left:var(--space-2)}
+.added .what{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.does{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-5)}
+.offer .tap{min-height:36px}
+.offer .ul{text-decoration:underline}
+@media (min-width:700px){
+  /* what is under the words follows them */
+  .paper{grid-template-rows:auto fit-content(50%) auto auto;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--space-7)}
+  .paper .sheet{font-size:28px;line-height:40px}
+  .paper .grow{min-height:200px}
+  .paper .pb{grid-area:3/1;justify-self:start}
+  .paper :is(.added,.offer){grid-area:4/1;margin-top:var(--space-4)}
+  .paper>.top{min-height:288px}
+}
+@media (min-width:1024px){
+  .writing{display:contents}
+  .paper{grid-area:1/1/-1/-1;height:auto;grid-template-columns:subgrid;grid-template-rows:auto auto 1fr;gap:var(--space-7) normal;padding:0}
+  .paper>.top{grid-area:1/1/-1/2;min-height:0;margin:0}
+  .paper .held{position:relative;display:block;margin:var(--space-7) 0 0 -4px}
+  .paper .sheet{grid-area:1/2;overflow:visible}
+  .paper .pb{grid-area:2/2}
+  .paper :is(.added,.offer){grid-area:3/2;align-self:start}
+  .paper .out{display:none}
+}
+/* with the keyboard up the head draws in to one line, as a settled head does */
+@container writing (max-height:520px){
+  .paper{padding-top:calc(8px + env(safe-area-inset-top));grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) auto;align-content:stretch;gap:var(--space-2)}
+  .paper .sheet{font-size:20px;line-height:28px}
+  .paper .grow{min-height:100%}
+  .paper .pb{grid-area:3/2}
+  .paper .added{grid-area:3/1;margin:0}
+  .paper>.top{min-height:40px}
+  .paper h1{font-size:28px}
+  .paper :is(.ways,.offer){display:none}
+  .paper .held{width:36px;right:96px;bottom:2px}
+  .paper .held svg{stroke:var(--g3);stroke-width:3}
+  .paper .held svg+svg{stroke:none}
+  .paper .held svg+svg circle{stroke:var(--ink);stroke-width:5}
+  .paper .held svg+svg .here{stroke:var(--red)}
+}
+
+/* notes */
+.note-page{display:flex;flex-direction:column;scroll-padding:72px 0 var(--space-7)}
+.note-page>*,.note-page .stl{flex:none}
+.note-page>.work{flex:1 0 auto}
+.note-page .sheet{flex:1;display:grid}
+
+/* sign-in: the picture over the words, or beside them */
+.signin-page{box-sizing:border-box;min-height:100dvh;display:flex;flex-direction:column;justify-content:space-between;gap:var(--space-7);padding:calc(var(--space-13) + env(safe-area-inset-top)) var(--edge) calc(var(--space-13) + env(safe-area-inset-bottom))}
+.sunrise{display:block;width:clamp(150px,100dvh - 400px,300px);margin:auto;fill:var(--ink);overflow:visible}
+.sunrise .sun{fill:var(--red);animation:rise-sun .6s .9s cubic-bezier(.2,.7,.3,1) both}
+.sunrise .draws{fill:none;stroke:#fff;animation:draws 1.4s cubic-bezier(.45,0,.2,1) both}
+@keyframes draws{from{stroke-dashoffset:361}}
+@keyframes rise-sun{from{opacity:0;transform:translateY(8px)}}
+.signin-page p{margin:var(--space-4) 0 0;max-width:36ch}
+.signin-page .failed{font-weight:500}
+.signin-page .does{margin-top:var(--space-7)}
+@media (min-width:700px){
+  .note-page .sheet{font-size:20px;line-height:32px;font-weight:300}
+  .signin-page{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;justify-content:center;gap:var(--space-14);padding:var(--space-14)}
+  .sunrise{width:min(320px,70dvh)}
+  .signin-page .entry{max-width:30ch}
+}
+@media (min-width:1024px){
+  .signin-page{grid-template-columns:auto minmax(0,400px);gap:var(--space-24)}
+  .sunrise{width:min(440px,70dvh)}
+  .note-page .long{max-width:60ch}
+}
+@media (prefers-reduced-motion:reduce){.held svg+svg circle{transition:none}.held .here,.sunrise *{animation:none}}
