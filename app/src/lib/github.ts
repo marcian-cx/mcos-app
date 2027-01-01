@@ -101,6 +101,12 @@ async function ok(res: Response): Promise<any> {
 
 /** One call to somebody else's API, through api/call.ts, since most of them turn a browser away. */
 export async function call(c: { url: string; method?: string; headers?: Record<string, string>; body?: string }): Promise<unknown> {
+  // GitHub answers a browser itself, and knows who is signed in
+  const own = c.url.startsWith('https://api.github.com/') && (c.method ?? 'GET') === 'GET' && !Object.keys(c.headers ?? {}).some(h => h.toLowerCase() === 'authorization')
+  if (own) {
+    const res = await fetch(c.url, { cache: 'no-store', headers: { ...c.headers, Authorization: `Bearer ${await token()}` } })
+    return read(res.status, await res.text())
+  }
   const res = await fetch('/api/call', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}` },
@@ -108,15 +114,19 @@ export async function call(c: { url: string; method?: string; headers?: Record<s
   })
   const r = (await res.json().catch(() => ({ error: `no answer (${res.status})` }))) as { error?: string; status: number; text: string }
   if (r.error) throw new Error(r.error)
+  return read(r.status, r.text)
+}
+
+function read(status: number, text: string): unknown {
   let j: any
   try {
-    j = JSON.parse(r.text)
+    j = JSON.parse(text)
   } catch {
-    throw new Error(`it answered ${r.status}, and not in JSON`)
+    throw new Error(`it answered ${status}, and not in JSON`)
   }
-  if (r.status < 200 || r.status > 299) {
+  if (status < 200 || status > 299) {
     const said = [j?.error?.message, j?.errors?.[0]?.message, j?.errors?.[0], j?.detail, j?.message, j?.error].find(m => typeof m === 'string')
-    throw new Error(said ? `${r.status}: ${said}` : `it answered ${r.status}`)
+    throw new Error(said ? `${status}: ${said}` : `it answered ${status}`)
   }
   return j
 }

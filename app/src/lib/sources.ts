@@ -1,5 +1,5 @@
 // Where the daily numbers come from. A source is one account somewhere, read through its API. The ready-made kinds know their own
-// calls; `own` is any call at all, pasted as curl. What a source is lives in data/sources.json and syncs. Its key never does: it
+// calls; `own` is any call at all, pasted as curl; `endpoint` is an address that answers with numbers already in our shape. What a source is lives in data/sources.json and syncs. Its key never does: it
 // stays on the device it was typed into (keys.ts).
 
 import type { Reading } from './stats.ts'
@@ -40,8 +40,10 @@ export interface Kind {
   name: string
   key: string // what its key is called, and where to get it
   asks: Ask[]
+  open?: boolean // it may need no key
   past?: boolean // it can be asked about days gone by, so a new source starts with a history
   read: (c: Ctx) => Promise<Reading> // place -> metric -> number
+  days?: (c: Ctx) => Promise<Record<string, Reading>> // it answers with several days at once
   renew?: (key: string, get: Ctx['get']) => Promise<string> // for keys that run out unless they are renewed
 }
 
@@ -64,7 +66,45 @@ const metaTotals = (j: Any): Record<string, number> =>
 const SERVICE: Record<string, string> = { twitter: 'x', googlebusiness: 'google business', startPage: 'start page' }
 const spaced = (s: string) => s.replace(/_/g, ' ').replace(/([A-Z])/g, ' $1').toLowerCase()
 
+/** What an endpoint answers: {"instagram": {"followers": 1204}}, or a reading like that for each of many days. */
+export function daysOf(j: unknown, today: string): Record<string, Reading> {
+  const of = (o: unknown): Record<string, unknown> => (o && typeof o === 'object' && !Array.isArray(o) ? (o as Record<string, unknown>) : {})
+  const reading = (o: unknown): Reading => Object.fromEntries(Object.entries(of(o)).map(([place, ms]) => [place, clean(of(ms))] as const).filter(([, ms]) => Object.keys(ms).length))
+  const isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d)
+  const dated = Object.keys(of(j)).some(isDay) ? of(j) : { [today]: j }
+  const oldest = iso(Date.parse(today) - 90 * DAY) // older days thin out in stats.md, and shouldn't come back
+  return Object.fromEntries(Object.entries(dated).filter(([d]) => isDay(d) && d <= today && d > oldest).map(([d, r]) => [d, reading(r)] as const).filter(([, r]) => Object.keys(r).length))
+}
+
+const endpointDays = async ({ key, day, get, with: w }: Ctx): Promise<Record<string, Reading>> => {
+  const file = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/blob\/([^/]+)\/([^?#]+)/.exec(w.url)
+  let j: unknown
+  if (file && !key) {
+    // a file in a repo, private ones too: read with the sign-in (github.ts)
+    try {
+      j = await get({ url: `https://api.github.com/repos/${file[1]}/contents/${file[3]}?ref=${file[2]}`, headers: { Accept: 'application/vnd.github.raw+json' } })
+    } catch (e) {
+      if (/^40[34]/.test((e as Error).message)) throw new Error(`no access to ${file[1]}. Add it at github.com/settings/installations, or check the address`)
+      throw e
+    }
+  } else j = await get({ url: w.url, ...(key && { headers: { Authorization: `Bearer ${key}` } }) })
+  const days = daysOf(j, day)
+  if (!Object.keys(days).length) throw new Error('no numbers in the shape {"instagram": {"followers": 1204}}')
+  return days
+}
+
 export const KINDS: Record<string, Kind> = {
+  endpoint: {
+    name: 'endpoint',
+    key: 'its key, if it needs one. Sent as a bearer token',
+    open: true,
+    asks: [{ name: 'url', label: 'its address', hint: 'https://…, or a file in your GitHub repo' }],
+    days: endpointDays,
+    async read(c) {
+      const days = await endpointDays(c)
+      return days[Object.keys(days).sort().pop()!]
+    },
+  },
   buffer: {
     name: 'buffer',
     key: 'API key, from publish.buffer.com/settings/api, allowed to read insights',
@@ -195,6 +235,7 @@ export const KINDS: Record<string, Kind> = {
   own: {
     name: 'your own',
     key: 'its key, if it needs one. Write {{key}} where it goes',
+    open: true,
     asks: [
       { name: 'curl', label: 'the call, as curl', hint: '{{key}}, {{today}} and {{start}} (30 days before) are filled in', long: true },
       { name: 'numbers', label: 'the numbers in its answer, one a line', hint: 'followers = data.count\nlikes = items[].stats.likes', long: true },

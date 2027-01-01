@@ -23,8 +23,8 @@ export const useCounting = () => {
   return running
 }
 
-/** What a source holds needs no key: an own call may be open to all. */
-export const hasKey = (s: Source) => !!keyOf(s.id) || (s.kind === 'own' && !`${s.with?.curl}`.includes('{{key}}'))
+/** Some need no key: an own call or an endpoint may be open to all, or to your GitHub sign-in. */
+export const hasKey = (s: Source) => !!keyOf(s.id) || (s.kind === 'own' && !`${s.with?.curl}`.includes('{{key}}')) || (s.kind === 'endpoint' && !s.with?.locked)
 
 export async function ask(s: Source, key: string, day = today(), past = false): Promise<Reading> {
   const kind = KINDS[s.kind]
@@ -33,6 +33,26 @@ export async function ask(s: Source, key: string, day = today(), past = false): 
   const r = await kind.read(ctx)
   if (!Object.values(r).some(m => Object.keys(m).length)) throw new Error('it answered, but with no numbers')
   return r
+}
+
+/** The same, by day: an endpoint may bring several. */
+export async function askDays(s: Source, key: string, day = today()): Promise<Record<string, Reading>> {
+  const days = KINDS[s.kind]?.days
+  return days ? days({ key, day, past: false, get: call, with: s.with ?? {} }) : { [day]: await ask(s, key, day) }
+}
+export const newest = (days: Record<string, Reading>) => Object.keys(days).sort().pop()!
+
+/** Puts numbers in, by day. On days gone by, what is there stands; a day with nothing new is left alone. */
+export function keep(byDay: Record<string, Record<string, number>>): boolean {
+  let any = false
+  for (const [day, numbers] of Object.entries(byDay)) {
+    const there = current().stats?.[day] ?? {}
+    const past = day < today()
+    if (!Object.keys(numbers).some(k => (past ? there[k] === undefined : there[k] !== numbers[k]))) continue
+    dispatch({ type: 'count', day, numbers, keep: past })
+    any = true
+  }
+  return any
 }
 
 export const flat = (account: string, r: Reading): Record<string, number> =>
@@ -50,7 +70,7 @@ export async function countToday(again = false): Promise<void> {
   running = true
   tell()
   const waiting = getState().changes
-  const numbers: Record<string, number> = {}
+  const byDay: Record<string, Record<string, number>> = {}
   for (const s of due) {
     try {
       let k = keyOf(s.id) ?? { key: '', since: Date.now() }
@@ -61,16 +81,16 @@ export async function countToday(again = false): Promise<void> {
         if (fresh) saveKey(s.id, (k = { key: fresh, since: Date.now() }).key)
       }
       // a source higher in the list has the first word on a number two of them know
-      for (const [key, n] of Object.entries(flat(s.account, await ask(s, k.key, day)))) numbers[key] ??= n
-      saveLast(s.id, { day })
+      const days = await askDays(s, k.key, day)
+      for (const [d, r] of Object.entries(days)) for (const [key, n] of Object.entries(flat(s.account, r))) (byDay[d] ??= {})[key] ??= n
+      saveLast(s.id, { day: newest(days) })
     } catch (e) {
       saveLast(s.id, { day, failed: plain(e) })
     }
     tell()
   }
   running = false
-  if (Object.keys(numbers).length) {
-    dispatch({ type: 'count', day, numbers })
+  if (keep(byDay)) {
     // nothing else waits here, so it goes out by itself and leaves no count on the sync button
     if (waiting === 0 && getState().changes === 1) sync()
   }

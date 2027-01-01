@@ -18,7 +18,7 @@ import {
 } from './derive.ts'
 import { merge } from './merge.ts'
 import { type Stats, accounts, count, parseStats, serializeStats } from './stats.ts'
-import { KINDS, curl, leaks, pick } from './sources.ts'
+import { KINDS, curl, daysOf, leaks, pick } from './sources.ts'
 import { fit } from '../../api/call.ts'
 import { emptyData, parseFiles, serializeData, type Data, type Habit } from './model.ts'
 import { apply } from './ops.ts'
@@ -328,6 +328,24 @@ test('each ready-made source reads its own answers', async () => {
   assert.deepEqual((await run('posthog', [[/HogQL/, { results: [[20, 55, 4]] }]], { project: '1', events: 'signed_up' })).out, { site: { visitors: 20, 'pageviews': 55, 'signed up': 4 } })
   await assert.rejects(run('posthog', [], { project: '1', events: "x') or 1=1" }))
   assert.deepEqual((await run('own', [[/^https:\/\/a\.com\/\?k=k$/, { n: 3 }]], { curl: 'https://a.com/?k={{key}}', numbers: 'Followers = n', place: 'shop' })).out, { shop: { followers: 3 } })
+})
+
+test('an endpoint answers with one day or many, from anywhere or a file on GitHub', async () => {
+  const one = { shop: { followers: 3, name: 'x' }, empty: {} }
+  assert.deepEqual(daysOf(one, '2026-12-21'), { '2026-12-21': { shop: { followers: 3 } } })
+  assert.deepEqual(Object.keys(daysOf({ '2026-12-20': one, '2026-12-22': one, '2026-01-01': one, note: one }, '2026-12-21')), ['2026-12-20'])
+  for (const no of [null, [], 4, { followers: 3 }, { shop: 'x' }]) assert.deepEqual(daysOf(no, '2026-12-21'), {})
+  const ask = async (url: string, key: string, answer: unknown) => {
+    const asked: { url: string; headers?: Record<string, string> }[] = []
+    const get = async (c: { url: string }) => (asked.push(c), answer)
+    return { out: await KINDS.endpoint.read({ key, day: '2026-12-21', past: false, get, with: { url } }), asked }
+  }
+  const file = await ask('https://github.com/me/shop/blob/stats/a/numbers.json', '', { '2026-12-19': { x: { views: 1 } }, '2026-12-20': one })
+  assert.deepEqual(file.out, { shop: { followers: 3 } })
+  assert.equal(file.asked[0].url, 'https://api.github.com/repos/me/shop/contents/a/numbers.json?ref=stats')
+  assert.deepEqual((await ask('https://a.com/n', 'k', one)).asked[0].headers, { Authorization: 'Bearer k' })
+  assert.equal((await ask('https://a.com/n', '', one)).asked[0].headers, undefined)
+  await assert.rejects(ask('https://a.com/n', '', { followers: 3 }), /in the shape/)
 })
 
 test('only public https addresses are called', () => {

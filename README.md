@@ -30,6 +30,8 @@ You need a GitHub account and a free Vercel account.
 
 Off until you turn them on, in settings. Then the dashboard shows daily numbers from the sources you add:
 
+- **An endpoint:** any https address that answers in JSON with `{"instagram": {"followers": 1204, "views": 8800}}`, or with one of those for each day: `{"2027-01-01": {"instagram": {…}}}`. Build it with anything you like.
+- **A file in your GitHub repo** is an endpoint too, and needs no key: give its address, `https://github.com/you/your-repo/blob/stats/numbers.json`, and let your sign-in app read that repo (github.com/settings/installations). `app/endpoint/numbers.yml` is a workflow that makes one daily from Instagram, Threads, YouTube, Buffer, Kit and PostHog, with the keys kept as GitHub secrets.
 - **Ready-made:** Buffer, Instagram, Threads, YouTube, Kit and PostHog. Each asks for a key and little else.
 - **Your own:** paste any API call as curl, with `{{key}}` where its key goes, and name the numbers in its JSON answer: `followers = data.count`, `likes = items[].likes` (adds them up), `views = data[name=views].value`.
 

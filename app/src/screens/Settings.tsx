@@ -1,7 +1,7 @@
 import '../styles/habits.css'
 import '../styles/settings.css'
 import { useState } from 'react'
-import { ask, countToday, flat, hasKey, lookBack, useCounting } from '../lib/count.ts'
+import { askDays, countToday, flat, hasKey, keep, lookBack, newest, useCounting } from '../lib/count.ts'
 import { shortDate, today } from '../lib/dates.ts'
 import { leave } from '../lib/github.ts'
 import { forget, keyOf, lastOf, saveKey, saveLast } from '../lib/keys.ts'
@@ -109,7 +109,7 @@ function AddSource() {
   const [place, setPlace] = useState('')
   const [key, setKey] = useState('')
   const [more, setMore] = useState<Record<string, string>>({})
-  const [found, setFound] = useState<Reading | null>(null)
+  const [found, setFound] = useState<Record<string, Reading> | null>(null)
   const [said, setSaid] = useState('')
   const [busy, setBusy] = useState(false)
   const k = KINDS[kind]
@@ -119,17 +119,17 @@ function AddSource() {
     kind,
     account: metricName(account),
     ...(kind === 'own' && { place: metricName(place) }),
-    ...(k.asks.length > 0 && { with: Object.fromEntries(k.asks.map(a => [a.name, (more[a.name] ?? '').trim()]).filter(([, v]) => v)) }),
+    ...(k.asks.length > 0 && { with: Object.fromEntries([...k.asks.map(a => [a.name, (more[a.name] ?? '').trim()]), ['locked', kind === 'endpoint' && key ? 'yes' : '']].filter(([, v]) => v)) }),
   })
-  const ready = k && metricName(account) && (kind === 'own' ? metricName(place) : key) && k.asks.every(a => a.optional || more[a.name]?.trim())
+  const ready = k && metricName(account) && (kind !== 'own' || metricName(place)) && (k.open || key) && k.asks.every(a => a.optional || more[a.name]?.trim())
   // A key written into the call would go to the repo with it.
-  const leak = kind === 'own' && leaks(more.curl ?? '')
+  const leak = leaks((kind === 'own' ? more.curl : kind === 'endpoint' ? more.url : '') ?? '')
 
   const attempt = async () => {
     setBusy(true)
     fresh()
     try {
-      setFound(await ask(source(), key))
+      setFound(await askDays(source(), key))
     } catch (e) {
       setSaid(e instanceof Error ? e.message : String(e))
     }
@@ -139,8 +139,8 @@ function AddSource() {
     const s = source()
     if (key) saveKey(s.id, key)
     put([...list(), s])
-    dispatch({ type: 'count', day: today(), numbers: flat(s.account, found!) })
-    saveLast(s.id, { day: today() })
+    keep(Object.fromEntries(Object.entries(found!).map(([d, r]) => [d, flat(s.account, r)])))
+    saveLast(s.id, { day: newest(found!) })
     lookBack(s)
     setKind('')
     setPlace('')
@@ -203,9 +203,10 @@ function AddSource() {
               )}
             </label>
           ))}
+          {kind === 'endpoint' && <p className="m">it answers in JSON: {'{"instagram": {"followers": 1204}}'}, or one of those for each day.</p>}
           <KeyField hint={k.key} value={key} onChange={v => (setKey(v), fresh())} />
           <p className="m">the key stays on this device. What you typed above it syncs to your repo.</p>
-          {leak && <p className="m failed">there seems to be a key in that call. Write {'{{key}}'} there and put it in the key field.</p>}
+          {leak && <p className="m failed">there seems to be a key in that. {kind === 'own' ? 'Write {{key}} there and put it in the key field.' : 'Put it in the key field.'}</p>}
           {said && (
             <p className="m failed" role="alert">
               {said}
@@ -213,7 +214,7 @@ function AddSource() {
           )}
           {found && (
             <div role="status">
-              {lines(found).map(l => (
+              {lines(found[newest(found)]).map(l => (
                 <div key={l.name} className="srow">
                   <span>{l.name}</span>
                   <span>{l.n}</span>

@@ -8,7 +8,7 @@ The app reads and writes these files; you can edit them by hand too.
 - `habit-log.md`: one line per day, with the habits ticked that day. `name (skipped)` is one skipped that day: the run neither grows nor breaks.
 - `reviews.md`: the dates of each weekly review.
 - `stats.md`: daily numbers for the dashboard, one line a day: `- 2027-01-01 · account / place: followers 1204, views 8800 · account / other place: …`. Written by the app once a day when stats are on. Days older than 90 thin out to one a week.
-- `sources.json`: whether stats are on, and the accounts they come from. Never a key: those stay on the device they were typed into.
+- `sources.json`: whether stats are on, and the accounts they come from. An endpoint is `{"id": "shop", "kind": "endpoint", "account": "shop", "with": {"url": "https://…"}}`. Never a key: those stay on the device they were typed into.
 - `notes.md`: one free-form note. Everything under the `# notes` title is kept as written.
 
 A done or deleted task is removed from its file; git history keeps it.
