@@ -27,7 +27,6 @@ export function Inbox() {
         cap="to sort"
         short="to sort"
         pic={<Loose id={open?.id} n={items.length} />}
-        mini={<Loose id={open?.id} n={items.length} small />}
       />
       <div className="work inbox" ref={work}>
         {open ? <OpenTask task={open} projects={data.projects} /> : <p className="entry all">everything you caught has a place.</p>}

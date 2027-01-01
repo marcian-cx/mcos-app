@@ -218,7 +218,6 @@ export function Habits({ desk, tablet }: { desk: boolean; tablet: boolean }) {
             cap={`of ${all}`}
             short={`of ${all}`}
             pic={<Enso total={all} done={kept} w={size} now={false} />}
-            mini={<Enso total={all} done={kept} w={13} now={false} />}
             under={desk ? <>{toggle}{links}</> : undefined}
           />
           <div className="work">
@@ -249,7 +248,6 @@ export function Habits({ desk, tablet }: { desk: boolean; tablet: boolean }) {
           cap={`of ${asked.length} today`}
           short={`of ${asked.length}`}
           pic={<Enso total={asked.length} done={done} w={size} />}
-          mini={<Enso total={asked.length} done={done} w={13} />}
           under={desk ? <>{toggle}{links}</> : undefined}
         />
         <div className="work">

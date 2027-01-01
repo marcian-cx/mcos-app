@@ -4,7 +4,7 @@ import { useStore } from '../lib/store.ts'
 
 // The head of a page, and how it settles as the page scrolls: lib/settle.js, the same file as in Kanso body.
 // back: the place it goes to and its address. sub: one quiet line. n: the number, cap its caption, short the caption beside it
-// once settled. pic: the picture, mini what stands for it at 36px. under: what else stands in the first column on a wide screen.
+// once settled. pic: the picture, which shrinks to 36px. under: what else stands in the first column on a wide screen.
 export function Head({
   back,
   name,
@@ -13,7 +13,6 @@ export function Head({
   cap,
   short,
   pic,
-  mini,
   under,
 }: {
   back?: [string, string]
@@ -23,7 +22,6 @@ export function Head({
   cap?: string
   short?: string
   pic?: ReactNode
-  mini?: ReactNode
   under?: ReactNode
 }) {
   const head = useRef<HTMLElement>(null)
@@ -53,11 +51,6 @@ export function Head({
             </>
           )}
           {pic && <div className="stl-pic">{pic}</div>}
-          {mini && (
-            <div className="stl-mini" aria-hidden="true">
-              {mini}
-            </div>
-          )}
         </div>
         <i className="stl-line" aria-hidden="true" />
       </header>

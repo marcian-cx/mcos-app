@@ -42,7 +42,7 @@ function Ring({ size, painted, mark }: { size: number; painted: number; mark: bo
 
 /** The day as one enso: each habit done adds its part. Another day has no mark, and stops where it got to. */
 export function Day({ total, done, w, now = true }: { total: number; done: number; w: number; now?: boolean }) {
-  const size = w < 40 ? 42 : Math.round(w * 2.8)
+  const size = Math.round(w * 2.8)
   const painted = share(done, total)
   return (
     <span className="enso" style={{ width: size }} aria-hidden="true">
@@ -138,32 +138,31 @@ function Held({ size, beads, kind = '' }: { size: number; beads: Bead[]; kind?: 
   )
 }
 
-/** The inbox: what was caught lies loose in the ring, up to seven, the one in hand red. `small` stands for it in a settled head. */
-export function Loose({ id, n, small = false }: { id?: string; n: number; small?: boolean }) {
+/** The inbox: what was caught lies loose in the ring, up to seven, the one in hand red. */
+export function Loose({ id, n }: { id?: string; n: number }) {
   const lie = LIE.slice(0, n)
   const beads = lie.map(([x, y], i) => {
     const here = id !== undefined && i === lie.length - 1
-    const out = small ? 1.2 : 1 // further apart, so they stay dots
-    return { key: here ? id : `${i}`, x: x * out, y: y * out, here, r: small ? (here ? 3.8 : 2.3) : here ? 14 : 8 }
+    return { key: here ? id : `${i}`, x, y, here, r: here ? 14 : 8 }
   })
-  return <Held size={small ? 42 : 200} beads={beads} />
+  return <Held size={200} beads={beads} />
 }
 
 /** A list: what was sorted has a place on the ring, laid round from where the brush lands, with a gap after each group. */
-export function Kept({ groups, here, kind, small = false }: { groups: string[][]; here?: string; kind: string; small?: boolean }) {
+export function Kept({ groups, here, kind }: { groups: string[][]; here?: string; kind: string }) {
   const slots = groups.reduce((n, g) => n + g.length, 0) + groups.length - 1
-  const step = Math.min(small ? 24 : 15, 325 / Math.max(1, slots))
-  const most = (small ? 18 : 90) * ((step * Math.PI) / 180) * 0.4
+  const step = Math.min(15, 325 / Math.max(1, slots))
+  const most = 90 * ((step * Math.PI) / 180) * 0.4
   let slot = -1
   const beads = groups.flatMap(g => {
     slot++
     return g.map(key => {
       const a = ((FROM + step * slot++) * Math.PI) / 180
       const first = key === here
-      return { key, x: Math.cos(a), y: Math.sin(a), here: first, r: first ? (small ? 4.5 : 14) : Math.min(small ? 3 : 8, most) }
+      return { key, x: Math.cos(a), y: Math.sin(a), here: first, r: first ? 14 : Math.min(8, most) }
     })
   })
-  return <Held size={small ? 42 : 200} beads={beads} kind={kind} />
+  return <Held size={200} beads={beads} kind={kind} />
 }
 
 const SUNRISE = 320

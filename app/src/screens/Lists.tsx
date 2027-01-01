@@ -143,7 +143,6 @@ function ListBody({ list, under }: { list: Shown; under?: ReactNode }) {
         short={CAPTION[list]}
         under={under}
         pic={<Kept {...ring} />}
-        mini={<Kept {...ring} small />}
       />
       <div className="work lists">
         {items.length ? (

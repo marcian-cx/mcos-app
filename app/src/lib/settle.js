@@ -6,7 +6,8 @@
 //     <div class="stl-in">               laid out as it is at rest; only transforms and opacity change
 //       .stl-back  ‹ and .stl-to, the place it goes to     .stl-name     .stl-sub
 //       .stl-num                         .stl-cap, its caption     .stl-short, the caption beside the settled number
-//       .stl-pic                         the picture     .stl-mini, what stands for it at 36px
+//       .stl-pic                         the picture, which ends at 36px. The same picture all the way: nothing takes its place.
+//                                        It hears `scaled` each time its size changes, so a canvas in it can be drawn anew
 //     <i class="stl-line">               the stroke under the settled line
 //   A page that scrolls, but not far enough to settle, gets the room it lacks at its end: --room, a ::after in page.css.
 //   data-keep on the header: room, in px, for a control that stays in the top right corner
@@ -20,7 +21,7 @@ export function settle(head) {
   const wide = matchMedia('(min-width:1024px)'), quiet = matchMedia('(prefers-reduced-motion: reduce)');
   let M = null, raf = 0;
 
-  const all = () => ['back', 'to', 'name', 'sub', 'num', 'cap', 'short', 'pic', 'mini'].map(k => [k, $(k)]).filter(x => x[1]);
+  const all = () => ['back', 'to', 'name', 'sub', 'num', 'cap', 'short', 'pic'].map(k => [k, $(k)]).filter(x => x[1]);
   const clear = () => { all().forEach(([, e]) => { e.style.transform = ''; e.style.opacity = ''; e.style.visibility = ''; }); head.style.cssText = ''; delete head.dataset.at; head.style.setProperty('--line', 0); };
   const at = e => { const r = e.getBoundingClientRect(), o = box.getBoundingClientRect(); return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height, fs: parseFloat(getComputedStyle(e).fontSize) }; };
 
@@ -62,14 +63,14 @@ export function settle(head) {
     if (E.back) { E.back.style.transform = `translateY(${mix(0, mid - R.back.y - R.back.h / 2, p) + lift}px)`; if (E.to) seen(E.to, 1 - part(p, 0, .3)); }
     if (E.sub) { E.sub.style.transform = `translateY(${-y * .6 - (lift ? y * .4 : 0)}px)`; seen(E.sub, 1 - part(p, 0, .25)); }
     const nx = x0 + R.name.w * s / R.name.fs + 12, by = Math.max(nx, xn + R.name.w * kn + 12);          // beside the name as it is now
-    if (E.num) { const k = mix(1, s / R.num.fs, p); set(E.num, R.num, mix(R.num.x, by, over), up(R.num, base), k); }
+    let sx = nx, sy = base;                                                // the short caption goes with the number
+    if (E.num) { const k = mix(1, s / R.num.fs, p), x = mix(R.num.x, by, over); set(E.num, R.num, x, sy = up(R.num, base), k); sx = x + R.num.w * k + 8; }
     if (E.cap) { E.cap.style.transform = `translateY(${E.num ? up(R.num, base) - b0(R.num) : -y}px)`; seen(E.cap, 1 - part(p, .1, .45)); }
-    if (E.short) { set(E.short, R.short, nx + (R.num ? R.num.w * s / R.num.fs + 8 : 0), base, 1); seen(E.short, part(p, .85, 1)); }
+    if (E.short) { set(E.short, R.short, sx, sy, 1); seen(E.short, part(p, .85, 1)); }
     // the picture keeps to the right edge all the way
     if (E.pic) { const r = R.pic, k = mix(1, MINI / Math.max(r.w, r.h), p), end = W - edge - (MINI - r.w * MINI / Math.max(r.w, r.h)) / 2;
       E.pic.style.transform = `translate(${mix(r.x + r.w, end, p) - r.w * k - r.x}px,${mix(r.y + r.h / 2, mid, p) - r.h * k / 2 - r.y + lift}px) scale(${k})`;
-      seen(E.pic, E.mini ? 1 - part(p, .8, 1) : 1); E.pic.style.pointerEvents = p > .3 ? 'none' : ''; }
-    if (E.mini) { E.mini.style.transform = `translate(${W - edge - MINI - R.mini.x}px,${mid - MINI / 2 - R.mini.y}px)`; seen(E.mini, part(p, .8, 1)); }
+      E.pic.style.pointerEvents = p > .3 ? 'none' : ''; E.pic.dispatchEvent(new Event('scaled')); }
   }
   const ask = () => { raf ||= requestAnimationFrame(draw); };
   const ro = new ResizeObserver(() => { if (!M || box.offsetHeight !== M.H || box.clientWidth !== M.W) measure(); }); ro.observe(box);

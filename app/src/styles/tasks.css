@@ -19,8 +19,6 @@
 /* in other hands: open. put off: pale */
 .held.waiting svg+svg circle{fill:var(--bg);stroke:var(--ink);stroke-width:2}
 .held.someday svg+svg circle{fill:var(--g2);opacity:.6}
-.stl-mini .held{width:36px}
-.stl-mini .held.waiting svg+svg circle{stroke-width:1.5}
 
 @media (max-width:379px){.held{width:140px}}
 
