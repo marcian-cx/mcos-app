@@ -324,7 +324,7 @@ test('each ready-made source reads its own answers', async () => {
   ]
   const noEnd = async () => run('youtube', [...yt.slice(0, 1), [/pageToken/, { items: [] }], ...yt.slice(1)], { channel: '@me' })
   assert.deepEqual((await noEnd()).out, { youtube: { followers: 88, views: 10, likes: 2, comments: 0, posts: 1 } })
-  assert.deepEqual((await run('kit', [[/growth/, { stats: { subscribers: 40, new_subscribers: 6, cancellations: 1 } }], [/email/, { stats: { open_rate: 51.5, click_rate: 3 } }]])).out, { email: { subscribers: 40, 'new subscribers': 6, unsubscribes: 1, 'open rate': 51.5, 'click rate': 3 } })
+  assert.deepEqual((await run('kit', [[/growth/, { stats: { subscribers: 40, new_subscribers: 6, cancellations: -1 } }], [/email/, { stats: { open_rate: 51.5, click_rate: 3 } }]])).out, { email: { subscribers: 40, 'new subscribers': 6, unsubscribes: 1, 'open rate': 51.5, 'click rate': 3 } })
   assert.deepEqual((await run('posthog', [[/HogQL/, { results: [[20, 55, 4]] }]], { project: '1', events: 'signed_up' })).out, { site: { visitors: 20, 'pageviews': 55, 'signed up': 4 } })
   await assert.rejects(run('posthog', [], { project: '1', events: "x') or 1=1" }))
   assert.deepEqual((await run('own', [[/^https:\/\/a\.com\/\?k=k$/, { n: 3 }]], { curl: 'https://a.com/?k={{key}}', numbers: 'Followers = n', place: 'shop' })).out, { shop: { followers: 3 } })

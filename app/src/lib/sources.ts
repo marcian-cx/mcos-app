@@ -201,7 +201,8 @@ export const KINDS: Record<string, Kind> = {
       const g = (await api(`growth_stats?starting=${iso(Date.parse(day) - 30 * DAY)}&ending=${day}`)).stats
       // Kit gives open and click rates for its last 90 days, whatever day is asked
       const e = past ? {} : (await api('email_stats')).stats
-      return { email: clean({ subscribers: g.subscribers, 'new subscribers': g.new_subscribers, unsubscribes: g.cancellations, 'open rate': e.open_rate, 'click rate': e.click_rate }) }
+      return { email: clean({ subscribers: g.subscribers, 'new subscribers': g.new_subscribers, unsubscribes: Math.abs(g.cancellations ?? 0), // Kit counts them down from zero
+        'open rate': e.open_rate, 'click rate': e.click_rate }) }
     },
   },
   posthog: {
