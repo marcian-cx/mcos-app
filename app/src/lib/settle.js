@@ -61,7 +61,8 @@ export function settle(head) {
     const up = (r, to) => mix(b0(r), to, p) + lift;
     const kn = mix(1, s / R.name.fs, p), xn = mix(R.name.x, x0, ease(part(p, 0, .6))); set(E.name, R.name, xn, up(R.name, base), kn);
     if (E.back) { E.back.style.transform = `translateY(${mix(0, mid - R.back.y - R.back.h / 2, p) + lift}px)`; if (E.to) seen(E.to, 1 - part(p, 0, .3)); }
-    if (E.sub) { E.sub.style.transform = `translateY(${-y * .6 - (lift ? y * .4 : 0)}px)`; seen(E.sub, 1 - part(p, 0, .25)); }
+    if (E.sub) { E.sub.style.transform = `translateY(${up(R.name, base) - b0(R.name)}px)`;   // with the name, so the name never runs over it
+      seen(E.sub, 1 - part(p, 0, .25)); }
     const nx = x0 + R.name.w * s / R.name.fs + 12, by = Math.max(nx, xn + R.name.w * kn + 12);          // beside the name as it is now
     let sx = nx, sy = base;                                                // the short caption goes with the number
     if (E.num) { const k = mix(1, s / R.num.fs, p), x = mix(R.num.x, by, over); set(E.num, R.num, x, sy = up(R.num, base), k); sx = x + R.num.w * k + 8; }
